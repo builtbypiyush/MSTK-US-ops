@@ -1,0 +1,752 @@
+{
+  "version": 1,
+  "windowDays": 28,
+  "minDeliveries": 8,
+  "lifecycle": {
+    "originDays": 14,
+    "exportDays": 4,
+    "customsDays": 2,
+    "drayDays": 1,
+    "devanDays": 2,
+    "pickupDays": 1,
+    "dockDays": 0,
+    "gateOffsetDays": 5,
+    "isfRuleHours": 24,
+    "isfBufferHours": 48,
+    "podHours": 24,
+    "apptConfirmHours": 48,
+    "stepLimits": {
+      "cargo_ready": 14,
+      "gate_in": 3,
+      "sailed": 2,
+      "discharged": "ocean",
+      "released": 2,
+      "gate_out": 1,
+      "at_3pl": "drayTransit",
+      "devanned": 2,
+      "empty_returned": 2,
+      "delivered": "linehaul",
+      "pod": 1
+    }
+  },
+  "laneStd": {
+    "L01": {
+      "ocean": 34,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L02": {
+      "ocean": 28,
+      "oceanSd": 3,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L03": {
+      "ocean": 33,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L04": {
+      "ocean": 28,
+      "oceanSd": 3,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 3
+    },
+    "L05": {
+      "ocean": 34,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 2,
+      "ltl": 4
+    },
+    "L06": {
+      "ocean": 25,
+      "oceanSd": 3,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L07": {
+      "ocean": 48,
+      "oceanSd": 7,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L08": {
+      "ocean": 30,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L09": {
+      "ocean": 33,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 2
+    },
+    "L10": {
+      "ocean": 25,
+      "oceanSd": 3,
+      "drayTransit": 2,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L11": {
+      "ocean": 34,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 3
+    },
+    "L12": {
+      "ocean": 28,
+      "oceanSd": 3,
+      "drayTransit": 0,
+      "linehaul": 2,
+      "ltl": 4
+    },
+    "L13": {
+      "ocean": 38,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 3
+    },
+    "L14": {
+      "ocean": 25,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L15": {
+      "ocean": 28,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 2
+    },
+    "L16": {
+      "ocean": 15,
+      "oceanSd": 3,
+      "drayTransit": 1,
+      "linehaul": 0,
+      "ltl": 1
+    },
+    "L17": {
+      "ocean": 34,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 3,
+      "ltl": 5
+    },
+    "L18": {
+      "ocean": 30,
+      "oceanSd": 4,
+      "drayTransit": 0,
+      "linehaul": 1,
+      "ltl": 2
+    }
+  },
+  "ocean": {
+    "atSeaLateShare": 0.534,
+    "lateMeanDays": 6.34,
+    "carrierEtaFloor": true,
+    "wrongStandardDays": 5
+  },
+  "slack": {
+    "amberDays": 2
+  },
+  "stockLeadDays": {
+    "FTL": 2,
+    "LTL": 2,
+    "bulk": 7
+  },
+  "holds": {
+    "delayDays": {
+      "xray": 2.5,
+      "intensive": 6,
+      "tsca": 4,
+      "docs": 2
+    },
+    "l2Hours": 24,
+    "l3Hours": 48,
+    "tscaLimitHours": 48
+  },
+  "terminal": {
+    "freeDays": 7,
+    "examFreeDays": 10,
+    "ratePerDay": 35.79,
+    "dwellFeeFromDay": 8,
+    "dwellFeePerDay": 48.53
+  },
+  "carrierDem": {
+    "dry": {
+      "freeDays": 4,
+      "bands": [
+        4,
+        5
+      ],
+      "rates": [
+        300,
+        345,
+        395
+      ]
+    },
+    "tank": {
+      "freeDays": 2,
+      "bands": [
+        4,
+        5
+      ],
+      "rates": [
+        440,
+        540,
+        590
+      ]
+    }
+  },
+  "detention": {
+    "dry": {
+      "freeDays": 4,
+      "bands": [
+        4,
+        5
+      ],
+      "rates": [
+        210,
+        260,
+        290
+      ]
+    },
+    "tank": {
+      "freeDays": 3,
+      "bands": [
+        4,
+        5
+      ],
+      "rates": [
+        515,
+        640,
+        715
+      ]
+    }
+  },
+  "carrierOverrides": {},
+  "isfPenalty": 5000,
+  "tender": {
+    "good": 0.9,
+    "bad": 0.8,
+    "noResponseHours": 2,
+    "maxRejections": 2,
+    "bulkLeadDays": 7,
+    "ftlLeadDays": 1,
+    "ltlLeadDays": 1,
+    "pickupLateHours": 2
+  },
+  "spot": {
+    "MID": 2100,
+    "CHI": 4000
+  },
+  "dock": {
+    "freeHours": 2,
+    "ratePerHour": 75
+  },
+  "claimsGood": 0.0035,
+  "audit": {
+    "varianceFlag": 0.05,
+    "rateCard": {
+      "chassis_day": 45,
+      "hazmat": 200,
+      "prepull": 150,
+      "yard_storage_day": 50,
+      "wait_customer_hr": 85,
+      "wait_port_hr": 115,
+      "redelivery": 250,
+      "appointment": 100,
+      "detention_hr": 75
+    }
+  },
+  "health": {
+    "otd": {
+      "w": 30,
+      "good": 0.95,
+      "bad": 0.85
+    },
+    "dd": {
+      "w": 20,
+      "good": 0,
+      "bad": 900
+    },
+    "docs": {
+      "w": 20,
+      "good": 1.0,
+      "bad": 0.8
+    },
+    "tender": {
+      "w": 15,
+      "good": 0.9,
+      "bad": 0.8
+    },
+    "variance": {
+      "w": 15,
+      "good": 0.02,
+      "bad": 0.08
+    }
+  },
+  "bands": {
+    "green": 80,
+    "amber": 60
+  },
+  "gate": {
+    "amberMinPassing": 6
+  },
+  "escalation": {
+    "l3SlackDays": -3
+  },
+  "patterns": {
+    "days": 7,
+    "min": 3,
+    "openDays": 14
+  },
+  "today": {
+    "top": 12,
+    "keptSlots": 3,
+    "slaHours": {
+      "hold": 24,
+      "isf_late": 4,
+      "doc_gap": 24,
+      "flag": 24,
+      "promise_risk": 24,
+      "lfd_soon": 4,
+      "past_lfd": 4,
+      "detention": 8,
+      "tender": 2,
+      "appt": 24,
+      "pod": 24,
+      "osd": 48,
+      "invoice": 72
+    }
+  },
+  "fault": {
+    "cargo_late": "vendor",
+    "cutoff_missed": "vendor",
+    "vessel_late": "external",
+    "wrong_standard": "mstack",
+    "broker_slow": "vendor",
+    "exam": "external",
+    "tsca": "mstack",
+    "docs": "mstack",
+    "dray_late": "vendor",
+    "devan_slow": "vendor",
+    "tender_rejected": "vendor",
+    "pickup_late": "vendor",
+    "transit_late": "vendor",
+    "dock_refused": "external",
+    "appt_missed": "mstack",
+    "detention": "vendor",
+    "dock_wait": "external",
+    "isf_late": "mstack",
+    "invoice_unapproved": "vendor",
+    "invoice_approved": "mstack",
+    "demurrage_unplanned": "mstack"
+  },
+  "readiness": {
+    "lookaheadDays": 60,
+    "windows": [
+      {
+        "id": "q4",
+        "name": "Q4 truck capacity",
+        "start": "2026-11-01",
+        "end": "2027-01-15",
+        "scope": "trucks",
+        "note": "National tender rejections 15.87% on 18 Dec 2026 vs a 13.8% 2026 average."
+      },
+      {
+        "id": "hormuz",
+        "name": "Hormuz and the Jebel Ali lane",
+        "start": "2026-02-25",
+        "end": null,
+        "scope": "origin",
+        "origins": [
+          "AEJEA"
+        ],
+        "note": "Shipping throttled since late Feb 2026; Jebel Ali Q2 volume down 90.1%. Cockpit standard 48 days plus or minus 7."
+      },
+      {
+        "id": "cny",
+        "name": "Chinese New Year",
+        "start": "2027-01-25",
+        "end": "2027-02-20",
+        "holiday": "2027-02-06",
+        "scope": "origin",
+        "origins": [
+          "CNSHA"
+        ],
+        "note": "Factories close around the holiday. Date to confirm."
+      },
+      {
+        "id": "hurricane",
+        "name": "Hurricane season",
+        "start": "2027-06-01",
+        "end": "2027-10-31",
+        "scope": "port",
+        "ports": [
+          "USHOU",
+          "USSAV",
+          "USORF"
+        ],
+        "note": "2 to 4 closure days a year at Gulf ports, peak Aug to Sep. No closures in 2026."
+      }
+    ]
+  },
+  "launchGate": [
+    "carrier_free_days",
+    "hazmat_dray",
+    "threepl_classes",
+    "broker_tsca",
+    "product_master",
+    "backup_truck",
+    "standard_set",
+    "doc_dry_run"
+  ],
+  "_meta": {
+    "windowDays": [
+      "ASSUMPTION",
+      "Blueprint s9: 28-day window"
+    ],
+    "minDeliveries": [
+      "ASSUMPTION",
+      "Blueprint s9: below 8 delivered shipments shows Not enough data"
+    ],
+    "lifecycle.originDays": [
+      "ASSUMPTION",
+      "Blueprint s2: cargo ready 14d from PO"
+    ],
+    "lifecycle.exportDays": [
+      "ASSUMPTION",
+      "Gate-in by cut-off, 1 to 2d before sailing (FACT); 4d cargo ready to sailed is my default"
+    ],
+    "lifecycle.customsDays": [
+      "HYPOTHESIS",
+      "GB s4: broker clearance 1 to 2 days pre-filed, no hold"
+    ],
+    "lifecycle.drayDays": [
+      "ASSUMPTION",
+      "Release to gate-out 1 day; PHA dwell median 3.85d (FACT, Nov 2025) = customs 2 + dray 1 + slack"
+    ],
+    "lifecycle.devanDays": [
+      "ASSUMPTION",
+      "Blueprint s2: 3PL devan 2d"
+    ],
+    "lifecycle.pickupDays": [
+      "ASSUMPTION",
+      "Devanned to truck pickup 1 day"
+    ],
+    "lifecycle.dockDays": [
+      "ASSUMPTION",
+      "Delivered the day the truck arrives"
+    ],
+    "lifecycle.gateOffsetDays": [
+      "ASSUMPTION",
+      "Blueprint M3: all docs pass by ETA -5d"
+    ],
+    "lifecycle.isfRuleHours": [
+      "FACT",
+      "ISF due 24h before loading at origin (FreightWaves, Dec 2026)"
+    ],
+    "lifecycle.isfBufferHours": [
+      "ASSUMPTION",
+      "Blueprint M3: ISF by load -48h, buffer on the 24h rule"
+    ],
+    "lifecycle.podHours": [
+      "ASSUMPTION",
+      "Blueprint s2: POD within 24h"
+    ],
+    "lifecycle.apptConfirmHours": [
+      "ASSUMPTION",
+      "Blueprint s2: appointment confirmed T-48h"
+    ],
+    "laneStd.L01.ocean": [
+      "INFERENCE",
+      "Nhava Sheva to Houston 33 to 36d from the MECL Savannah time plus the extra leg (GB s1)"
+    ],
+    "laneStd.L02.ocean": [
+      "FACT",
+      "Shanghai to Houston 28d, ONE EC4 (GB s1, Jun 2026)"
+    ],
+    "laneStd.L03.ocean": [
+      "INFERENCE",
+      "Mundra to Houston, one call before Nhava Sheva on India to US Gulf services"
+    ],
+    "laneStd.L06.ocean": [
+      "FACT",
+      "Busan to Houston 25d, ONE EC4 (GB s1)"
+    ],
+    "laneStd.L07.ocean": [
+      "HYPOTHESIS",
+      "Jebel Ali to Houston 48 plus or minus 7d via feeder plus mainline; Hormuz disrupted (GB s1)"
+    ],
+    "laneStd.L08.ocean": [
+      "INFERENCE",
+      "MECL calls Salalah after Nhava Sheva; about 4 days less than NSA"
+    ],
+    "laneStd.L13.ocean": [
+      "FACT",
+      "Nhava Sheva to Norfolk 38d, ONE WIN via Cape (GB s1)"
+    ],
+    "laneStd.L14.ocean": [
+      "INFERENCE",
+      "MECL calls Newark before Savannah (28d FACT)"
+    ],
+    "laneStd.L15.ocean": [
+      "FACT",
+      "Nhava Sheva to Savannah 28d, Maersk MECL (FreightWaves, Sep 2026)"
+    ],
+    "laneStd.L16.ocean": [
+      "INFERENCE",
+      "Shanghai to Los Angeles, common transpacific 13 to 16d; not in GB"
+    ],
+    "laneStd.L18.ocean": [
+      "INFERENCE",
+      "Proposed lane, Mundra to Savannah"
+    ],
+    "laneStd.*.linehaul": [
+      "INFERENCE",
+      "Hours-of-service: Houston to Midland 1d, to Chicago 2d, to Stockton 3d (GB s3)"
+    ],
+    "laneStd.*.ltl": [
+      "HYPOTHESIS",
+      "LTL Houston to Chicago 3 to 4d, to Midland 2 to 3d (GB s3)"
+    ],
+    "laneStd.*.drayTransit": [
+      "ASSUMPTION",
+      "Port to devan site: local 0d, Houston to Chicago 2d over the road, Los Angeles to Stockton 1d"
+    ],
+    "ocean.atSeaLateShare": [
+      "FACT",
+      "Sea-Intel GLP Oct 2026: 46.6% on time, so 53.4% late"
+    ],
+    "ocean.lateMeanDays": [
+      "FACT",
+      "Sea-Intel Oct 2026: late vessels 6.34 days late on average"
+    ],
+    "ocean.carrierEtaFloor": [
+      "ASSUMPTION",
+      "A carrier ETA later than the cockpit's own estimate replaces it"
+    ],
+    "ocean.wrongStandardDays": [
+      "ASSUMPTION",
+      "Booked transit this many days under the cockpit standard counts as a wrong standard (Mstack fault)"
+    ],
+    "slack.amberDays": [
+      "ASSUMPTION",
+      "Blueprint M5: slack 0 to 2d amber, below 0 red"
+    ],
+    "stockLeadDays.FTL": [
+      "ASSUMPTION",
+      "Order to pickup from 3PL stock"
+    ],
+    "stockLeadDays.bulk": [
+      "FACT",
+      "Bulk lead time 7 to 10 days (Trucking Dive, Sep 2026)"
+    ],
+    "holds.delayDays.xray": [
+      "FACT",
+      "X-ray exam 2 to 3 days (Flexport)"
+    ],
+    "holds.delayDays.intensive": [
+      "FACT",
+      "Intensive exam 5 to 7 days (Flexport)"
+    ],
+    "holds.delayDays.tsca": [
+      "HYPOTHESIS",
+      "TSCA hold adds 3 to 5 days"
+    ],
+    "holds.delayDays.docs": [
+      "ASSUMPTION",
+      "Document hold, re-file and release"
+    ],
+    "holds.l2Hours": [
+      "ASSUMPTION",
+      "Blueprint M4: hold over 24h goes to L2"
+    ],
+    "holds.l3Hours": [
+      "FACT",
+      "CBP holds TSCA cargo 48h at most, then EPA (19 CFR 12.122)"
+    ],
+    "holds.tscaLimitHours": [
+      "FACT",
+      "Today's hard limit for a TSCA hold: CBP turns the cargo over to EPA 48h after the hold opens (19 CFR 12.122)"
+    ],
+    "terminal.freeDays": [
+      "FACT",
+      "Port Houston Tariff 15 Sub. 095: 7 free days loaded import (Sep 2026)"
+    ],
+    "terminal.examFreeDays": [
+      "FACT",
+      "Same tariff: 10 days if a CBP or USDA exam"
+    ],
+    "terminal.ratePerDay": [
+      "FACT",
+      "$35.79 a day for a 20ft (PHA Sep 2026)"
+    ],
+    "terminal.dwellFeePerDay": [
+      "FACT",
+      "Sustained dwell fee $48.53 from day 8 after free time ends (PHA 095A); stacking on top is my ASSUMPTION"
+    ],
+    "carrierDem.dry": [
+      "FACT",
+      "Maersk US import demurrage 2026: 4 free days, $300 / $345 / $395 for days 5-8 / 9-13 / 14+; applied to every demo carrier"
+    ],
+    "carrierDem.tank": [
+      "FACT",
+      "Maersk special equipment: 2 free days, $440 / $540 / $590"
+    ],
+    "detention.dry": [
+      "FACT",
+      "Maersk detention 2026: 4 free days, $210 / $260 / $290; day bands copied from demurrage (ASSUMPTION)"
+    ],
+    "detention.tank": [
+      "FACT",
+      "Hapag tank detention 3 free days, about $515 / $640 / $715; grid mapping unclear"
+    ],
+    "carrierOverrides": [
+      "ASSUMPTION",
+      "Settings holds free days per carrier; contracts may give more than 4"
+    ],
+    "isfPenalty": [
+      "FACT",
+      "$5,000 per ISF violation"
+    ],
+    "tender.good": [
+      "ASSUMPTION",
+      "Near the 87.98% market acceptance (FACT)"
+    ],
+    "tender.bad": [
+      "ASSUMPTION",
+      "Near the 87.98% market acceptance (FACT)"
+    ],
+    "tender.noResponseHours": [
+      "ASSUMPTION",
+      "Blueprint M6"
+    ],
+    "tender.bulkLeadDays": [
+      "FACT",
+      "Bulk lead time 7 days (Uber Freight / Trucking Dive)"
+    ],
+    "tender.ftlLeadDays": [
+      "ASSUMPTION",
+      "An uncovered FTL load finds a truck the next day"
+    ],
+    "tender.pickupLateHours": [
+      "ASSUMPTION",
+      "Blueprint M6: pickup over 2h late"
+    ],
+    "spot": [
+      "INFERENCE",
+      "Hazmat FTL Houston to Midland about $2,100, to Chicago about $4,000 (DAT plus premium)"
+    ],
+    "dock.freeHours": [
+      "FACT",
+      "ATRI: 67% of detention billing starts at 2 hours"
+    ],
+    "dock.ratePerHour": [
+      "ASSUMPTION",
+      "ATRI median $50/hr truckload, $80/hr specialized; $75 with a hazmat uplift (GB seed table)"
+    ],
+    "claimsGood": [
+      "FACT",
+      "LTL claims index 0.35%"
+    ],
+    "audit.varianceFlag": [
+      "INFERENCE",
+      "Blueprint M8: flag over 5% or any unapproved line"
+    ],
+    "audit.rateCard": [
+      "FACT",
+      "Rhenus published accessorial charges 2026; detention_hr is the dock rate above (ASSUMPTION)"
+    ],
+    "health.otd": [
+      "FACT",
+      "APQC median 90%; 95% OTIF target (Walmart proxy, secondary)"
+    ],
+    "health.dd": [
+      "ASSUMPTION",
+      "Bad = 3 days of Maersk tier 1 ($900); rate FACT"
+    ],
+    "health.docs": [
+      "ASSUMPTION",
+      "Blueprint s9"
+    ],
+    "health.tender": [
+      "ASSUMPTION",
+      "Near the 87.98% market figure (FACT)"
+    ],
+    "health.variance": [
+      "ASSUMPTION",
+      "Accessorials run 8 to 12% (FACT, vendor)"
+    ],
+    "bands": [
+      "ASSUMPTION",
+      "Blueprint s9: green 80+, amber 60+"
+    ],
+    "gate.amberMinPassing": [
+      "ASSUMPTION",
+      "6 of 7 documents passing at ETA -5 is amber, fewer is red"
+    ],
+    "escalation.l3SlackDays": [
+      "ASSUMPTION",
+      "Slack below 0 is L2; 3 or more days short is L3"
+    ],
+    "patterns": [
+      "ASSUMPTION",
+      "Blueprint s5: one cause across 3+ shipments, or one carrier on one lane 3+ times in 7 days; a flag stays open 14 days after its last event"
+    ],
+    "today.top": [
+      "ASSUMPTION",
+      "Blueprint M1: top 12, 3 slots kept for the oldest SLA breaches, never displacing tier 1"
+    ],
+    "today.slaHours": [
+      "ASSUMPTION",
+      "Hours ops has to clear each kind of row"
+    ],
+    "fault": [
+      "ASSUMPTION",
+      "Blueprint M9: each cause coded Mstack, vendor or external"
+    ],
+    "readiness.windows.q4": [
+      "FACT",
+      "FreightWaves 18 Dec 2026"
+    ],
+    "readiness.windows.hormuz": [
+      "FACT",
+      "DP World H1 results via Seatrade; Splash, KN"
+    ],
+    "readiness.windows.cny": [
+      "ASSUMPTION",
+      "Chinese New Year 6 Feb 2027, date to confirm"
+    ],
+    "readiness.windows.hurricane": [
+      "INFERENCE",
+      "Beryl 2024 and the Jan 2025 freeze; no 2026 closures (FACT)"
+    ],
+    "launchGate": [
+      "ASSUMPTION",
+      "New lane launch gate, modelled on the Mysore launch checklist"
+    ],
+    "lifecycle.stepLimits": [
+      "ASSUMPTION",
+      "Days a container may sit in a step before the next one is due; ocean and transit use the lane standard; cut-off 1 to 2d before sailing is FACT"
+    ]
+  }
+}

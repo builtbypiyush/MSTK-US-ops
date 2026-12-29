@@ -1,0 +1,12 @@
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Next.js runtime: turns the app's server pages and API routes into Netlify functions.
+# Without it the deploy uploads .next as plain files and every page returns 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
