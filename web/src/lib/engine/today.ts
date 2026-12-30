@@ -1,6 +1,6 @@
 const ncont = (n: number) => `${n} container${n === 1 ? '' : 's'}`;
 // M1 US exceptions queue: strict tiers, one row per subject, top 12 with kept SLA slots.
-import { type Ctx, type Key, act, addHours, ds, f1, fdate, fdt, hrs, inWin, money, od, openHold, pct, pyRound, r2, S, sortBy, sum, whoName } from './core';
+import { type Ctx, type Key, act, addHours, ds, f1, fdate, fdt, hrs, inWin, money, num, od, openHold, pct, pyRound, r2, S, sortBy, sum, usd0, whoName } from './core';
 import { audit } from './audit';
 import { flags } from './flags';
 import { legAlerts, orderView } from './orders';
@@ -8,7 +8,7 @@ import { clocks, gate, holdView, isf, tariff } from './port';
 import { rca } from './rca';
 
 /** The clock summary a BL row carries (Today, Free time). gate.status = status at the gate date (null before it), gate.now = status now. */
-export type BlClocks = { containers: number; terminalLfd: string; carrierLfd: string; carrierFreeDay: number; carrierFreeDays: number; burnPerDay: number; ddToDate: number;
+export type BlClocks = { containers: number; terminalLfd: string; carrierLfd: string; carrierFreeDay: number; carrierFreeDays: number; carrierCharged: number; burnPerDay: number; ddToDate: number;
   gate: { status: string | null; date: string; now: string } };
 export type RowKind = 'hold' | 'isf_late' | 'doc_gap' | 'flag' | 'promise_risk' | 'past_lfd' | 'lfd_soon' | 'detention' | 'tender' | 'appt' | 'pod' | 'osd' | 'invoice';
 /** stakeKind: exposure (could be charged), at_risk (order value), lost (already spent), none. also = later kinds folded into this subject. */
@@ -29,7 +29,8 @@ export function blClockSummary(x: Ctx, bid: string): BlClocks | null {
   if (!at.length) return null;
   const g = gate(x, bid), mn = (xs: string[]) => xs.reduce((a, b) => (b < a ? b : a));
   return { containers: at.length, terminalLfd: mn(at.map(k => k.terminal!.lfd)), carrierLfd: mn(at.map(k => k.carrier!.lfd)),
-    carrierFreeDay: Math.max(...at.map(k => k.carrier!.freeDay!)), carrierFreeDays: at[0].carrier!.free, burnPerDay: r2(sum(at.map(k => k.burnPerDay!))),
+    carrierFreeDay: Math.max(...at.map(k => k.carrier!.freeDay!)), carrierFreeDays: at[0].carrier!.free,
+    carrierCharged: Math.max(...at.map(k => k.carrier!.charged)), burnPerDay: r2(sum(at.map(k => k.burnPerDay!))),
     ddToDate: r2(sum(at.map(k => k.total!))), gate: { status: g.atGate ? g.atGate.status : null, date: g.gateDate, now: g.now.status } };
 }
 const prodName = (x: Ctx, id: string) => x.prod.get(id)!.name.split(' (')[0];
@@ -37,7 +38,6 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 /** origin-side kinds: they attach to the ocean lane, never to the inland leg */
 export const ORIGIN_KINDS: RowKind[] = ['isf_late', 'doc_gap'];
 const HOLD_WORD: Record<string, string> = { tsca: 'TSCA', xray: 'X-ray exam', intensive: 'intensive exam', docs: 'document' };
-const usd0 = (x: number) => '$' + pyRound(x).toLocaleString('en-US');
 const leftText = (h: number) => (h < 0 ? `passed ${pyRound(-h)}h ago` : `${pyRound(h)}h left`);
 /** The carrier's last free day for a BL (projected as ETA + free days before discharge) and the hours from now to its end. */
 function carrierLfdLimit(x: Ctx, bid: string): [number, number] {
@@ -74,13 +74,14 @@ export function today(x: Ctx): Today {
     let left: number, lim: string;
     if (h.type === 'tsca') { left = r2(TL - hv.ageHours!); lim = `Hard limit: CBP turns TSCA cargo over to EPA ${TL}h after the hold opens (19 CFR 12.122); ${leftText(left)}`; }
     else { const [lfd, l] = carrierLfdLimit(x, h.bl); left = l; lim = `Hard limit: carrier LFD ${fdate(lfd)}; ${leftText(left)}`; }
-    const todo = ({ tsca: `File the corrected ${p.tsca_cert} TSCA certification`, docs: 'Send the broker the corrected documents' } as Record<string, string>)[h.type] ?? 'Ask the broker for the exam date';
+    const todo = ({ tsca: `Broker files the corrected ${p.tsca_cert} TSCA certification in ACE today; ask about release under bond (19 CFR 12.123(b))`,
+      docs: 'Send the broker the corrected documents' } as Record<string, string>)[h.type] ?? 'Ask the broker for the exam date';
+    const ext = h.type === 'tsca' ? 'A free-time extension is a long shot when the paperwork is ours' : 'Ask the carrier for a free-time extension';
     const rel = od(hv.projectedRelease!);
     const note = cs && od(cs.carrierLfd) < rel
-      ? `On ${HOLD_WORD[h.type]} hold: carrier LFD ${fdate(od(cs.carrierLfd))} will pass before release (projected ${fdate(rel)}). ${usd0(hv.ddProjected!)} projected. ${todo} and ask the carrier for a free-time extension`
+      ? `On ${HOLD_WORD[h.type]} hold: carrier LFD ${fdate(od(cs.carrierLfd))} will pass before release (projected ${fdate(rel)}). ${usd0(hv.ddProjected!)} projected. ${todo}. ${ext}`
       : `On ${HOLD_WORD[h.type]} hold: release projected ${fdate(rel)}` + (cs ? `, inside carrier LFD ${fdate(od(cs.carrierLfd))}` : '') + `. ${todo}`;
     const why = [`${h.reason}. Open ${pyRound(hv.ageHours!)}h, ${hv.level}`, lim, note];
-    if (h.type === 'tsca') why.push('Release under bond is possible while the certification is fixed (19 CFR 12.123(b))');
     if (g.atGate && g.atGate.status !== 'green') why.push(`Document gate was ${g.atGate.status} on ${fdate(od(g.gateDate))} and nobody cleared it`);
     const port = x.site.get(x.lane.get(b.lane)!.port)!.city, c0 = x.cont.get(h.containers[0])!;
     row(1, 'hold', 'bl:' + h.bl, `${h.type === 'tsca' ? h.type.toUpperCase() : cap(h.type)} hold at ${port}: ${h.containers.length} x ${c0.type} ${prodName(x, b.product)} for ` +
@@ -136,10 +137,21 @@ export function today(x: Ctx): Today {
         [0, -pd], { bl: b.id, perDay: r2(pd), clocks: cs, escalation: 'L2' });
     }
     if (soon.length) {
-      const pd = sum(soon.map(k => k.burnPerDay!)), lfd = mn(soon.map(k => k.carrier!.lfd)), d = Math.min(...soon.map(k => k.carrier!.daysToLfd!));
-      row(3, 'lfd_soon', 'bl:' + b.id, `Carrier free time ends ${d === 0 ? 'today' : 'tomorrow'}, no dray booked: BL ${b.id}`, pd, 'exposure', ds(od(lfd) - 1) + 'T00:00',
-        [`${ncont(soon.length)}, carrier LFD ${fdate(od(lfd))}`, `${money(r2(pd))}/day once LFD passes`, 'Book a hazmat dray appointment before LFD'],
-        [1, -pd], { bl: b.id, perDay: r2(pd), clocks: cs, escalation: 'L1' });
+      // the rule: no dray on or before the carrier LFD. A dray booked after the LFD is named, with what it costs to keep it
+      const pd = sum(soon.map(k => k.burnPerDay!)), lfd = od(mn(soon.map(k => k.carrier!.lfd))), d = Math.min(...soon.map(k => k.carrier!.daysToLfd!));
+      const appts = soon.map(k => x.cont.get(k.container)!.dray_appt_at), when = d === 0 ? 'today' : 'tomorrow';
+      let title: string, why: string[];
+      if (appts.every(a => a)) {
+        const a = mn(appts as string[]), gap = od(a) - lfd;
+        const cost = sum(soon.map(k => { const c = x.cont.get(k.container)!; return clocks(x, c, od(c.dray_appt_at!)).total! - k.total!; }));
+        title = `Dray booked ${fdt(a)}, ${gap === 1 ? 'a day' : gap + ' days'} after the ${fdate(lfd)} LFD: pull ${soon.length === 1 ? 'it' : 'them'} to ${when} or pay ${usd0(cost)}`;
+        why = [`${ncont(soon.length)} on BL ${b.id}, carrier LFD ${fdate(lfd)}; dray appointment ${fdt(a)}`, `${money(r2(pd))}/day once LFD passes; ${usd0(cost)} by the appointment`,
+          'Move the hazmat dray appointment to on or before the LFD'];
+      } else {
+        title = `Carrier free time ends ${when}, no dray on or before the LFD: BL ${b.id}`;
+        why = [`${ncont(soon.length)}, carrier LFD ${fdate(lfd)}`, `${money(r2(pd))}/day once LFD passes`, 'Book a hazmat dray appointment on or before the LFD'];
+      }
+      row(3, 'lfd_soon', 'bl:' + b.id, title, pd, 'exposure', ds(lfd - 1) + 'T00:00', why, [1, -pd], { bl: b.id, perDay: r2(pd), clocks: cs, escalation: 'L1' });
     }
     if (det.length) {
       const pd = sum(det.map(k => k.burnPerDay!)), late = Math.min(...det.map(k => k.detention!.daysToLfd!)) < 0, lfd = mn(det.map(k => k.detention!.lfd));
@@ -157,9 +169,12 @@ export function today(x: Ctx): Today {
         [txt, 'Backups: ' + (a.backups.map(b => S(whoName(x, b))).join(', ') || 'none left') + (a.spot ? `; spot estimate ${money(a.spot)}` : '')], [a.since], { order: o.id, leg: l.id, escalation: 'L1' });
     }
     if (l.appt_at && l.delivered_at == null && l.appt_confirmed_at == null && l.carrier && hrs(l.appt_at, x.nowS) <= C.lifecycle.apptConfirmHours) {
-      const op = addHours(l.appt_at, -C.lifecycle.apptConfirmHours);
-      row(4, 'appt', 'order:' + o.id, `Appointment not confirmed: ${l.id} to ${cust}`, 0, 'none', op, [`Appointment ${fdt(l.appt_at)}, not confirmed ${C.lifecycle.apptConfirmHours}h ahead`],
-        [op], { order: o.id, leg: l.id, escalation: 'L1' });
+      const op = addHours(l.appt_at, -C.lifecycle.apptConfirmHours), due = r2(hrs(l.appt_at, x.nowS)), U = C.lifecycle.apptUrgentHours;
+      const why = [`Appointment ${fdt(l.appt_at)}, not confirmed ${C.lifecycle.apptConfirmHours}h ahead`];
+      if (due <= U)   // due inside a day and still not confirmed: the truck may be turned away, so it is a money clock
+        row(3, 'appt', 'order:' + o.id, `Appointment not confirmed, ${leftText(due)}: ${l.id} to ${cust}`, 0, 'none', op,
+          [...why, `Due inside ${U}h and not confirmed: tier 3 until the customer confirms`], [1, 0], { order: o.id, leg: l.id, escalation: 'L1' });
+      else row(4, 'appt', 'order:' + o.id, `Appointment not confirmed: ${l.id} to ${cust}`, 0, 'none', op, why, [op], { order: o.id, leg: l.id, escalation: 'L1' });
     }
     if (l.delivered_at && l.pod_at == null && hrs(x.nowS, l.delivered_at) > C.lifecycle.podHours) {
       const op = addHours(l.delivered_at, C.lifecycle.podHours);
@@ -212,26 +227,35 @@ export function today(x: Ctx): Today {
   }
   out = sortBy(out.filter(r => !gone.has(r.subject)), key);
   for (const r of out) delete (r as Partial<R>)._sort;
+  // tier 3 and 4 escalate by how far past SLA they are: L1 past SLA, L2 past 2x, L3 past 5x (holds and orders keep their own rules)
+  const E = C.today.escalateAt;
+  for (const r of out) {
+    if (r.tier < 3) continue;
+    const a = r.ageHours;
+    r.escalation = a == null ? null : ((['L3', 'L2', 'L1'] as const).find(lv => a > E[lv] * r.slaHours) ?? null);
+  }
   // kept slots: up to K of the oldest past-SLA rows, after tier 3 and before the rest of tier 4; tiers 1 to 3 are never displaced
   const N = C.today.top, K = C.today.keptSlots;
   const t4 = out.filter(r => r.tier === 4);
   const keep = sortBy(t4.filter(r => r.pastSla), r => [-r.ageHours!, r.subject]).slice(0, K);
   out = [...out.filter(r => r.tier <= 3), ...keep, ...t4.filter(r => !keep.includes(r))];
-  const top = out.slice(0, N);
+  const n123 = out.filter(r => r.tier <= 3).length;
+  const top = out.slice(0, Math.max(N, n123 + keep.length));   // the kept slots always show: when tiers 1 to 3 fill the top 12, the list grows to hold them
   const WHY: Record<number, string> = {
     1: `Tier 1, cargo stopped by compliance: an open customs or TSCA hold, or a failed document gate still fixable before ETA. ` +
       `Sorted by hours left to the hard limit (TSCA: ${TL}h after the hold opens, when CBP turns the cargo over to EPA; others: the carrier LFD), then by $`,
     2: 'Tier 2, promise at risk: an open order predicted after its promise date. Sorted by days short, then by order value',
-    3: 'Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. ' +
-      'Sorted by $ a day, then by $',
+    3: `Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day ` +
+      `and delivery appointments due inside ${C.lifecycle.apptUrgentHours}h and not confirmed, then other $. Sorted by $ a day, then by $`,
     4: `Tier 4, hygiene: POD missing, appointment not confirmed ${C.lifecycle.apptConfirmHours}h ahead, invoice to dispute, truck tender alert, ` +
       'ISF already filed late. Sorted oldest first' };
+  const ESC_RULE = ` Escalation: L1 once past SLA, L2 past ${num(C.today.escalateAt.L2)}x SLA, L3 past ${num(C.today.escalateAt.L3)}x SLA`;
   for (const r of out) {
     const pre = r.kind !== 'flag' ? '' : r.members.length ? `A pattern sits in the tier of its highest member row; its ${r.members.length} member orders fold into it. `
       : r.tier === 3 ? 'A pattern with no open order on it counts as other $. ' : 'A pattern with no open order and no $. ';
-    r.rankWhy = pre + WHY[r.tier];
+    r.rankWhy = pre + WHY[r.tier] + (r.tier >= 3 ? ESC_RULE : '');
   }
-  for (const r of keep) { r.keptSlot = true; r.rankWhy = `Kept slot: one of up to ${K} oldest rows past SLA, placed after tier 3 and before the rest of tier 4. ` + WHY[4]; }
+  for (const r of keep) { r.keptSlot = true; r.rankWhy = `Kept slot: one of up to ${K} oldest rows past SLA, placed after tier 3 and always in the top list. ` + WHY[4] + ESC_RULE; }
   out.forEach((r, i) => { r.rank = i + 1; });
   // $ at risk: every order value once (a pattern's orders count once), plus each exposure once
   const parts = new Map<string, RiskPart>();

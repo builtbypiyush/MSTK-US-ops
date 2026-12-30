@@ -96,7 +96,7 @@ export default async function Lanes() {
     return [...m.values()].map(({ p, tones, key }) => ({ id: p.id, lat: p.lat, lng: p.lng, label: p.short, name: p.name, tone: worstOf(tones), href: '#' + key }));
   };
   const scored = ocean.filter(r => r.health.score != null).length;
-  const KEY = 'Colour: lane health where a lane has 8 or more deliveries in 28 days. Otherwise the worst open exception on it: red for tier 1 or 2, amber for tier 3 or 4, green for none. Dashed: proposed. Tap a lane or port to open it.';
+  const KEY = 'Colour: red for any lane carrying a tier 1 row or an L3 escalation. Otherwise lane health where a lane has 8 or more deliveries in 28 days, or the worst open exception on it: red for tier 1 or 2, amber for tier 3 or 4, green for none. Dashed: proposed. Tap a lane or port to open it.';
   return <Atlas map={<LaneMap view="world" points={points(oc, false)} lines={oc.map(r => line(r, true))} legend={KEY} />}
     below={<section className="la-us" id="us">
       <div className="la-us-h"><h2>Inside the US: port to 3PL to plant</h2>

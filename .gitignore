@@ -6,3 +6,5 @@ __pycache__/
 .netlify/
 web/tsconfig.tsbuildinfo
 shots/
+review/
+review2/

@@ -15,6 +15,7 @@
     "isfBufferHours": 48,
     "podHours": 24,
     "apptConfirmHours": 48,
+    "apptUrgentHours": 24,
     "stepLimits": {
       "cargo_ready": 14,
       "gate_in": 3,
@@ -321,6 +322,11 @@
   "today": {
     "top": 12,
     "keptSlots": 3,
+    "escalateAt": {
+      "L1": 1,
+      "L2": 2,
+      "L3": 5
+    },
     "slaHours": {
       "hold": 24,
       "isf_late": 4,
@@ -476,6 +482,10 @@
       "ASSUMPTION",
       "Blueprint s2: appointment confirmed T-48h"
     ],
+    "lifecycle.apptUrgentHours": [
+      "ASSUMPTION",
+      "A delivery appointment due inside 24h and not confirmed moves from tier 4 to tier 3: the truck may be turned away"
+    ],
     "laneStd.L01.ocean": [
       "INFERENCE",
       "Nhava Sheva to Houston 33 to 36d from the MECL Savannah time plus the extra leg (GB s1)"
@@ -581,8 +591,8 @@
       "Blueprint M4: hold over 24h goes to L2"
     ],
     "holds.l3Hours": [
-      "FACT",
-      "CBP holds TSCA cargo 48h at most, then EPA (19 CFR 12.122)"
+      "ASSUMPTION",
+      "Hold open past 48h goes to L3. The FACT behind it: CBP holds TSCA cargo 48h at most, then turns it over to EPA (19 CFR 12.122)"
     ],
     "holds.tscaLimitHours": [
       "FACT",
@@ -714,7 +724,11 @@
     ],
     "today.top": [
       "ASSUMPTION",
-      "Blueprint M1: top 12, 3 slots kept for the oldest SLA breaches, never displacing tier 1"
+      "Blueprint M1: top 12, 3 slots kept for the oldest SLA breaches, placed after tier 3, never displacing tiers 1 to 3; the list grows when tiers 1 to 3 fill it"
+    ],
+    "today.escalateAt": [
+      "ASSUMPTION",
+      "Tier 3 and 4 rows: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA. Holds and orders keep their own rules"
     ],
     "today.slaHours": [
       "ASSUMPTION",

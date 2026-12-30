@@ -142,7 +142,7 @@ export default async function Shipment({ params }: { params: Promise<{ id: strin
     </Card> : null}
 
     {bill ? <Card title="Free time and D&D" sub="terminal, carrier and detention clocks">
-      {bc ? <p className="why">Carrier free day <b>{bc.carrierFreeDay} of {bc.carrierFreeDays}</b>, carrier LFD <b>{fmtDate(bc.carrierLfd)}</b>, terminal LFD {fmtDate(bc.terminalLfd)}. {usd(bc.burnPerDay)} a day once LFD passes; {usd(bc.ddToDate)} accrued so far.</p> : null}
+      {bc ? <p className="why">{bc.carrierFreeDay > bc.carrierFreeDays ? <><b>{bc.carrierFreeDays} free days ended {fmtDate(bc.carrierLfd)}, {bc.carrierFreeDay - bc.carrierFreeDays} {bc.carrierFreeDay - bc.carrierFreeDays === 1 ? 'day' : 'days'} charged</b>,</> : <>Carrier free day <b>{bc.carrierFreeDay} of {bc.carrierFreeDays}</b>, carrier LFD <b>{fmtDate(bc.carrierLfd)}</b>,</>} terminal LFD {fmtDate(bc.terminalLfd)}. {usd(bc.burnPerDay)} a day once LFD passes; {usd(bc.ddToDate)} accrued so far.</p> : null}
       {holdRow?.heldNote ? <p className="why"><b>{holdRow.heldNote}.</b></p> : null}
       {hold ? <div className="sd-hold"><b>{HOLD_LABEL[hold.type]} hold</b>, opened {fmtDateTime(hold.openedAt)}, {holdSla ?? `open ${Math.round(hold.ageHours ?? 0)}h`}, <Chip tone={ct(escTone(hold.level))}>{hold.level}</Chip> <small className="muted">{ESC_WHO[hold.level!]}</small>
         <div className="why">{v.db.holds.find(h => h.id === hold.id)?.reason}. Projected release {fmtDate(hold.projectedRelease)}, gate-out {fmtDate(hold.projectedGateOut)}, D&D by then {usd(hold.ddProjected)}. <I title="Hold projection" info={hold.info} /></div>
@@ -152,12 +152,12 @@ export default async function Shipment({ params }: { params: Promise<{ id: strin
         <tbody>{clocks.map(({ c, k }) => <tr key={c.id} className={c.id === cont?.id ? 'sd-sel' : ''}>
           <td><Link href={`/shipments/${c.id}`} prefetch={false}>{c.id}</Link> <span className="muted">{c.type}</span></td>
           <td className="num">{k.terminal ? <>{fmtDate(k.terminal.lfd)} <span className="muted">{k.terminal.free} free</span><I title="Terminal clock" info={k.terminal.info} /></> : <span className="muted">at sea</span>}</td>
-          <td className="num">{k.carrier ? <>{fmtDate(k.carrier.lfd)} <span className={k.carrier.daysToLfd != null && k.carrier.daysToLfd <= 1 ? 'tx-bad' : 'muted'}>{k.carrier.freeDay != null && k.atPort ? `day ${k.carrier.freeDay} of ${k.carrier.free}` : `${k.carrier.free} free`}</span><I title="Carrier clock" info={k.carrier.info} /></> : <span className="muted">at sea</span>}</td>
+          <td className="num">{k.carrier ? <>{fmtDate(k.carrier.lfd)} <span className={k.carrier.daysToLfd != null && k.carrier.daysToLfd <= 1 ? 'tx-bad' : 'muted'}>{k.carrier.freeDay != null && k.atPort ? (k.carrier.freeDay > k.carrier.free ? `${k.carrier.free} free days ended, ${k.carrier.charged} charged` : `free day ${k.carrier.freeDay} of ${k.carrier.free}`) : `${k.carrier.free} free`}</span><I title="Carrier clock" info={k.carrier.info} /></> : <span className="muted">at sea</span>}</td>
           <td className="num hide-m">{k.detention ? <>{fmtDate(k.detention.lfd)} <span className="muted">{k.detention.open ? 'out' : 'back'}</span><I title="Detention clock" info={k.detention.info} /></> : <span className="muted">not out yet</span>}</td>
           <td className="n">{usd(k.total)}<I title="D&D total" info={k.info} /></td>
           <td className="n">{k.burnPerDay != null && (k.atPort || k.detention?.open) ? <>{usd(k.burnPerDay)}{k.burnInfo ? <I title="Next charged day" info={{ f: 'The $ for the next charged day; inside free time, the $ a day once LFD passes', inputs: {}, calc: k.burnInfo }} /> : null}</> : <span className="muted">none</span>}</td>
         </tr>)}</tbody></table></div> : <p className="read">Clocks start at discharge. {bill.ata ? '' : `Due ${fmtDate(bill.eta_current)}.`}</p>}
-      <p className="read muted" style={{ fontSize: 12.5 }}>Terminal: 7 free days, then $35.79 a day for a 20ft (Port Houston tariff). Carrier: free days per Settings, then $300 a day (Maersk 2026 tariff).</p>
+      <p className="read muted" style={{ fontSize: 12.5 }}>Terminal: 7 free days, then $35.79 a day for a 20ft (Port Houston tariff). Carrier: free days per Settings, then $300, $345, $395 a day for dry boxes, or the tank rate in the table (Maersk 2026 tariff). Tank rates assume carrier equipment; a shipper-owned tank (SOC) pays the lessor&rsquo;s per diem instead.</p>
     </Card> : null}
 
     {legs.length ? <Card title="Truck legs" sub={`${legs.length} from the 3PL to the customer`}>

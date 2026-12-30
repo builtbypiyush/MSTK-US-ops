@@ -1,5 +1,5 @@
 // M2 free-time clocks, M3 document gate and ISF, M4 customs holds, and the 12-step shipment board.
-import { type Ctx, DOCS, DOC_NAME, STEPS, act, ds, f1, holdsFor, hrs, memo, money, od, pct, pf, r2, r4, S, std, sum } from './core';
+import { type Ctx, DOCS, DOC_NAME, STEPS, act, ds, f1, usd0, holdsFor, hrs, memo, money, od, pct, pf, r2, r4, S, std, sum } from './core';
 import type { Bill, Container, DocRow, HoldRow, Info } from './types';
 
 // ---------------------------------------------------------------- M2
@@ -93,6 +93,7 @@ function docPass(x: Ctx, bl: Bill, d: DocRow, t: string): [boolean, string | nul
     const f = bl.isf_filed_at;
     if (f == null || f > t) return [false, 'ISF not filed'];
     const h = hrs(bl.load_at, f);
+    if (h < x.C.lifecycle.isfRuleHours) return [false, `ISF filed ${f1(h)} h before load: broke CBP's ${x.C.lifecycle.isfRuleHours}-hour rule (${usd0(x.C.isfPenalty)} exposure)`];
     if (h < x.C.lifecycle.isfBufferHours) return [false, `ISF filed ${f1(h)} h before load, under the ${x.C.lifecycle.isfBufferHours} h buffer`];
     return [true, null];
   }
@@ -171,7 +172,8 @@ export type Board = { container: string; step: string | null; stuck: boolean; se
 export function board(x: Ctx, c: Container): Board {
   const bl = x.bl.get(c.bl)!, st = std(x, bl.lane), L = x.C.lifecycle.stepLimits;
   let cur: (typeof STEPS)[number] | null = null;
-  for (const s of STEPS) if (act(x, c.id, s)) cur = s;
+  // the current step is the last one before the first step with no actual (an empty back early does not close a shipment that is not delivered)
+  for (const s of STEPS) { if (!act(x, c.id, s)) break; cur = s; }
   if (cur == null) return { container: c.id, step: null, stuck: false };
   const i = STEPS.indexOf(cur);
   if (i === STEPS.length - 1) return { container: c.id, step: cur, seq: i + 1, next: null, daysInStep: null, limit: null, stuck: false };

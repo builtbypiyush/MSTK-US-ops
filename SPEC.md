@@ -49,7 +49,7 @@ Runtime tables, empty in the seed: `issues`, `flags`, `outbox`, `activity`, `win
 | stock | array of `{product, kg, note}` | on-hand snapshot at seed_as_of, used for the "ship from stock" prompt |
 
 ### nodes (8)
-`{id, name, sites[]}`: demand regions `HOU` Ship Channel plants (Pasadena, Channelview, Baytown, Deer Park; chip code PLT), `MID` Midland (Permian), `CHI` Chicago, `BTR` Baton Rouge, `STK` Stockton, `CLE` Cleveland, `NJ` New Jersey, `ATL` Dalton.
+`{id, name, sites[]}`: demand regions `HOU` Ship Channel plants (Pasadena, Channelview, Baytown, Deer Park; chip code PLT), `MID` Midland (Permian), `CHI` Chicago, `BTR` Baton Rouge, `STK` Stockton, `CLE` Cleveland, `NJ` New Jersey, `ATL` Dalton (chip code DLT). Each node carries `code`, the map chip code (`PLT` for the Houston plants, `DLT` for Dalton, else the id).
 
 ### customers (24)
 `{id, name, node, site, priority ('A'|'B'|'C'), dock_open 'HH:MM', dock_close 'HH:MM', contact}`.
@@ -104,8 +104,8 @@ Leg standards per lane (ocean days and SD, dray transit, FTL/bulk linehaul, LTL 
 
 ### milestones (1,968 = 164 x 12)
 `{container, step, seq (1..12), planned (date), actual (datetime|null)}`. Steps in order:
-`booked, cargo_ready, gate_in, sailed, discharged, released, gate_out, at_3pl, devanned, empty_returned, delivered, pod`.
-For a stock container `delivered` and `pod` = `devanned` (received into stock with a warehouse receipt). For a direct container they are the latest `delivered_at` / `pod_at` of its legs. An actual never exists after a missing earlier actual, except `delivered`/`pod` (they may precede `empty_returned`).
+`booked, cargo_ready, gate_in, sailed, discharged, released, gate_out, at_3pl, devanned, delivered, pod, empty_returned` (seq 1 to 12). The empty coming back is the last step, so a container is closed only when its detention clock has stopped.
+For a stock container `delivered` and `pod` = `devanned` (received into stock with a warehouse receipt). For a direct container they are the latest `delivered_at` / `pod_at` of its legs. An actual never exists after a missing earlier container-track actual; `delivered`/`pod` come from the truck legs and neither gate nor close the container track (an empty can be back before the plant delivery).
 
 ### documents (490 = 70 x 7)
 `{id, bl, type, received_at (datetime|null), status ('ok'|'defect'|'pending'), defect (string|null), defect_at, fixed_at, fields}`.
@@ -160,7 +160,7 @@ English emails. `label` is the generator's ground truth (arrival_notice, eta_cha
 
 ## 3. Lifecycle steps and day limits
 
-Container state machine (Shipments board, 12 columns). Current step = the last step with an actual. Stuck = `today - od(actual(current)) > limit(next step)`.
+Container state machine (Shipments board, 12 columns). Current step = the last step before the first step with no actual (an empty back before the plant delivery does not close the shipment). Closed = step 12, empty returned. Stuck = `today - od(actual(current)) > limit(next step)`.
 
 | Next step | Limit (days in the current step) | Tag |
 |---|---|---|
@@ -172,9 +172,9 @@ Container state machine (Shipments board, 12 columns). Current step = the last s
 | gate_out | 1 | ASSUMPTION (dray out before carrier LFD) |
 | at_3pl | lane dray transit (0 local, 2 Houston to Chicago, 1 LA to Stockton) | ASSUMPTION |
 | devanned | 2 | ASSUMPTION (s2) |
-| empty_returned | 2 | ASSUMPTION (detention free time is the money clock, M2) |
 | delivered | direct: pickup 1 + linehaul; stock: 0 | INFERENCE (HOS) |
 | pod | 1 | ASSUMPTION (POD within 24 h) |
+| empty_returned | 2 | ASSUMPTION (detention free time is the money clock, M2) |
 
 Order chain legs (M5 and M9), in order. `plan` is what the promise was built on; `exp` is what the cockpit expects for an unfinished leg.
 
@@ -199,22 +199,22 @@ Direct orders use all nine legs; stock orders use pickup, linehaul, dock. A dire
 ### M2. Free-time clocks (per container)
 Only after discharge (`dis = od(actual discharged)`), else all clocks `null`. `end = od(gate_out)` if gated out, else `today` (or a projected gate-out for M4).
 - **Terminal.** `free = 10` if the container has an `xray` or `intensive` hold, else `7` (FACT, PHA Tariff 15). `lfd = dis + free`. `days = end - dis`, `charged = max(0, days - free)`. `amount = charged x 35.79 + max(0, charged - 7) x 48.53` (dwell fee from charged day 8 stacks on top, ASSUMPTION; FACT rates). Applied at every port (ASSUMPTION: only the Houston tariff was sourced).
-- **Carrier demurrage.** Tariff group `tank` for ISO, else `dry`. `free = carrierOverrides[carrier].dem[group]` if set, else `carrierDem[group].freeDays` (dry 4, tank 2). `lfd = dis + free`. `charged = max(0, end - dis - free)`. Tiered: the first `bands[0]` = 4 charged days at `rates[0]`, the next `bands[1]` = 5 at `rates[1]`, the rest at `rates[2]` (dry $300 / $345 / $395, tank $440 / $540 / $590, FACT Maersk 2026). Tiers count from the end of free time, so with 4 free days they are days 5 to 8, 9 to 13, 14+ exactly as Maersk publishes. `freeDay = today - dis` (story 1: "free day 3 of 4"), `daysToLfd = lfd - today` (null once out).
+- **Carrier demurrage.** Tariff group `tank` for ISO, else `dry`. `free = carrierOverrides[carrier].dem[group]` if set, else `carrierDem[group].freeDays` (dry 4, tank 2). `lfd = dis + free`. `charged = max(0, end - dis - free)`. Tiered: the first `bands[0]` = 4 charged days at `rates[0]`, the next `bands[1]` = 5 at `rates[1]`, the rest at `rates[2]` (dry $300 / $345 / $395, tank $440 / $540 / $590, FACT Maersk 2026). Tiers count from the end of free time, so with 4 free days they are days 5 to 8, 9 to 13, 14+ exactly as Maersk publishes. `freeDay = today - dis` (story 1: "free day 3 of 4"; past free time the pages say "2 free days ended 26 Dec, 2 days charged" from `lfd` and `charged`), `daysToLfd = lfd - today` (null once out). Tank rates assume the tank is on carrier equipment; a shipper-owned tank (SOC) pays the lessor's per diem instead, which the cockpit does not model.
 - **Detention.** After gate-out `go`: `free` from `detention[group]` (dry 4, tank 3), `lfd = go + free`, `end = od(empty_returned)` or today, `charged = max(0, end - go - free)`, same tier rule (dry $210 / $260 / $290 FACT, tank $515 / $640 / $715 FACT, grid unclear). Day bands copied from demurrage (ASSUMPTION).
 - **Total** = terminal + carrier + detention.
 - **Burn per day.** Not out: `nd = max(today, carrier lfd) + 1`; `burn = carrier rate on charged day (nd - dis - free) + terminal rate if nd - dis - terminal free > 0` (plus the dwell fee from terminal charged day 8). This is "the $ per day once LFD passes" while inside free time, and the current daily rate after it. Out, not back: detention rate on the day after `max(today, detention lfd)`. Returned: null.
-- **Alert.** Carrier `0 <= daysToLfd <= 1`, not out, no `dray_appt_at` on or before the LFD, and **not on an open hold**: tier 3 `lfd_soon` with $/day. A held container cannot be pulled, so it never gets a dray instruction: its free time sits on the hold row (`heldNote`: "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. File the corrected positive TSCA certification and ask the carrier for a free-time extension").
+- **Alert.** Carrier `0 <= daysToLfd <= 1`, not out, no `dray_appt_at` on or before the LFD, and **not on an open hold**: tier 3 `lfd_soon` with $/day. Title: no appointment on any of the BL's alerting containers reads "Carrier free time ends today, no dray on or before the LFD: BL ..."; when every one has an appointment after the LFD it names it and the cost of keeping it: "Dray booked 29 Dec 08:41, a day after the 28 Dec LFD: pull it to today or pay $300" (cost = M2 total with the appointment day as gate-out, minus the total today). A held container cannot be pulled, so it never gets a dray instruction: its free time sits on the hold row (`heldNote`: "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. Broker files the corrected positive TSCA certification in ACE today; ask about release under bond (19 CFR 12.123(b)). A free-time extension is a long shot when the paperwork is ours"). Exam holds keep "Ask the carrier for a free-time extension".
 
 ### M3. Pre-arrival document gate (per BL)
 `gateDate = od(eta_current) - 5`. A document passes at time `t` when:
-- `isf`: `isf_filed_at <= t` and `load_at - isf_filed_at >= 48 h` (the cockpit buffer; FACT rule is 24 h).
+- `isf`: `isf_filed_at <= t` and `load_at - isf_filed_at >= 48 h` (the cockpit buffer; FACT rule is 24 h). The failing text says which: under 24 h "ISF filed 18.0 h before load: broke CBP's 24-hour rule ($5,000 exposure)"; 24 to 48 h "ISF filed 30.0 h before load, under the 48 h buffer".
 - others: `received_at <= t`; for `dg_decl` (when the product has a UN number) `fields.un/cls/pg` equal the product master; for `tsca_cert` `fields.cert_type == product.tsca_cert`; for `hts` `fields.code == product.hts`; and no open defect (`defect_at <= t` and `fixed_at` null or `> t`).
 `passing` = count of the 7; `readiness = passing / 7`; status green 7, amber 6, red 5 or fewer (ASSUMPTION). Reported `now` (at `now`) and `atGate` (at `gateDate` 23:59, only once today >= gateDate).
 `fixableGaps` = failing types except an ISF that was filed (an ISF that missed only the 48 h buffer cannot be fixed; it still counts against the gate metric). `readyForClearance = no fixable gaps`.
 **ISF check:** `hoursBefore = hours(load_at, isf_filed_at)`; `violation = hoursBefore < 24`; `exposure = $5,000` when violated (FACT).
 
 ### M4. Customs hold tracker
-Open hold: `ageHours = hours(now, opened_at)`; level `L3` if > 48 h (FACT, 19 CFR 12.122: CBP holds TSCA cargo 48 h, then EPA), `L2` if > 24 h, else `L1`. Expected delay days: X-ray 2.5, intensive 6 (FACT ranges), TSCA 4 (HYPOTHESIS 3 to 5), docs 2 (ASSUMPTION).
+Open hold: `ageHours = hours(now, opened_at)`; level `L3` if > 48 h (ASSUMPTION; the FACT behind it: 19 CFR 12.122, CBP holds TSCA cargo 48 h, then EPA), `L2` if > 24 h, else `L1`. Expected delay days: X-ray 2.5, intensive 6 (FACT ranges), TSCA 4 (HYPOTHESIS 3 to 5), docs 2 (ASSUMPTION).
 `projectedRelease = max(ceil(od(opened_at) + delay), today)`; `projectedGateOut = projectedRelease + 1` (dray days); `ddProjected = sum over held containers of M2 total with end = projectedGateOut`.
 
 ### M5. ETA-drift slack engine (per order)
@@ -231,7 +231,7 @@ Alerts per leg not yet picked up and order not delivered: `no_response` (latest 
 
 ### M7. Appointment, POD and OS&D (per lane, legs delivered in the window)
 `apptConfirmed = legs with appt_at whose appt_confirmed_at <= appt_at - 48 h / legs with appt_at`. `dockOver2h` = legs (not refused) with `hours(delivered_at, arrived_at) > 2`; `dockUsd = sum(ceil((wait - 2) x 2) / 2 x $75)`. `pod24 = POD within 24 h / legs delivered more than 24 h ago`. `claims = legs with osd / delivered legs` (good 0.35%, FACT).
-Alerts: appointment within 48 h, carrier booked, not confirmed (`appt`); delivered > 24 h, no POD (`pod`); OS&D in the window (`osd`, claim task).
+Alerts: appointment within 48 h, carrier booked, not confirmed (`appt`; tier 4, or tier 3 once it is due inside `lifecycle.apptUrgentHours` = 24 h); delivered > 24 h, no POD (`pod`); OS&D in the window (`osd`, claim task).
 
 ### M8. Freight audit
 Per invoice: `variance = (invoiced - quote) / quote`; `accessorialShare = sum(non-base lines) / invoiced`.
@@ -261,9 +261,10 @@ Rows, one kind per condition. Strict tiers: no row of a lower tier ranks above a
 | 3 | past_lfd | containers past carrier LFD, not out, not held | sum of burn (lost) | group 0, $/day desc | 4 |
 | 3 | detention | out, not returned, detention `daysToLfd <= 1` | detention burn | group 0 when past free time (lost), else group 1 (exposure); $/day desc | 8 |
 | 3 | lfd_soon | M2 alert (not held) | burn after LFD (exposure) | group 1, $/day desc | 4 |
+| 3 | appt | M7 alert due inside 24 h | 0 | group 1, after the $ rows | 24 |
 | 3 | osd | M7 OS&D in the window | claim $ (lost) | group 2 (other $), $ desc | 48 |
 | 4 | tender | M6 alert | 0 | age (oldest first) | 2 |
-| 4 | appt, pod | M7 alerts | 0 | age | 24, 24 |
+| 4 | appt, pod | M7 alerts (appt due more than 24 h out) | 0 | age | 24, 24 |
 | 4 | invoice | M8 dispute | invoiced - quote (lost) | age | 72 |
 | 4 | isf_late | ISF violation, BL not yet released | $5,000 (exposure) | age | 4 |
 | 1 to 4 | flag | open systemic flag | flag stake | see below | 24 |
@@ -271,9 +272,10 @@ Rows, one kind per condition. Strict tiers: no row of a lower tier ranks above a
 **Hard limit (tier 1).** TSCA hold: `hoursLeft = holds.tscaLimitHours (48) - ageHours`, the point where CBP turns the cargo over to EPA (19 CFR 12.122). Other holds and document gaps: hours from now to the end of the carrier LFD (`od(carrierLfd) + 1` at 00:00), the LFD projected as `od(eta_current) + carrier free days` before discharge. Negative = passed. Rows carry `hoursLeft`.
 **Late ISF is tier 4**: it is already filed and cannot be fixed now; the action is to log the exposure and fix the origin cut-off.
 **Patterns are not their own tier.** Member rows of a flag = Today rows whose subject is `order:<s>` for `s` in its `shipments`. A flag with members sits in the highest tier among them, takes the best member's sort key, and **folds the member rows in** (removed from the queue, listed in `members`, their kinds in `also`, their titles in `folded`); its escalation is the highest of its own and its members'. A flag with no member row and stake > 0 sits in tier 3 group 2 (other $); with no $, tier 4 by its last event.
-Full sort key: `(tier, tier key, subject, kind)`. **Dedupe by subject** (`bl:<id>`, `order:<id>`, `inv:<id>`, `flag:<key>`) before flags fold: the first row kept, later kinds listed in `also` and `folded` (`{kind, subject, title}`). BL rows carry `clocks = {containers, terminalLfd, carrierLfd, carrierFreeDay, carrierFreeDays, burnPerDay, ddToDate, gate{status at gate, date, now}}`; hold rows also `hoursLeft` and `heldNote`.
+Full sort key: `(tier, tier key, subject, kind)`. **Dedupe by subject** (`bl:<id>`, `order:<id>`, `inv:<id>`, `flag:<key>`) before flags fold: the first row kept, later kinds listed in `also` and `folded` (`{kind, subject, title}`). BL rows carry `clocks = {containers, terminalLfd, carrierLfd, carrierFreeDay, carrierFreeDays, carrierCharged, burnPerDay, ddToDate, gate{status at gate, date, now}}`; hold rows also `hoursLeft` and `heldNote`.
 `ageHours = hours(now, openedAt)` (openedAt per kind: hold opened, ISF filed, gate date, flag last event, LFD - 1, need_pickup - 7, appt - 48 h, delivered + 24 h, issued). `overSlaHours = ageHours - slaHours`. This is the one SLA clock: Issues, Customs and the shipment page show the Today row's numbers for the same exception, and an issue type's SLA comes from `today.slaHours` of its kind. Promise rows have no openedAt in a stateless engine (age null).
-**Queue order and top 12:** tiers 1 to 3 in order, then **kept slots** = up to 3 tier 4 rows past SLA, oldest first (`ageHours` desc), then the rest of tier 4. `top` = the first 12. Kept slots never displace a tier 1 to 3 row, so when tiers 1 to 3 fill the 12, the kept slots sit just below them. Each row carries `rankWhy`: the tier rule and the sort key in words.
+**Escalation, tiers 3 and 4:** by the SLA clock, `today.escalateAt` (ASSUMPTION): `L1` when `ageHours > slaHours`, `L2` when `> 2 x slaHours`, `L3` when `> 5 x slaHours`, none inside SLA. It replaces the row's own level for every tier 3 and 4 row, patterns included. Holds (M4 levels) and orders (M5 slack levels) keep their own rules; document gaps stay L2.
+**Queue order and top list:** tiers 1 to 3 in order, then **kept slots** = up to 3 tier 4 rows past SLA, oldest first (`ageHours` desc), then the rest of tier 4. `top` = the first `max(12, rows in tiers 1 to 3 + kept slots)`: kept slots never displace a tier 1 to 3 row, and when tiers 1 to 3 already fill the 12 the list grows to hold the kept slots, so the oldest SLA breaches always show above "show all" (seed: 13 rows in tiers 1 to 3 + 3 kept = top 16). Each row carries `rankWhy`: the tier rule and the sort key in words.
 **$ at risk** (`atRisk[]`): each tier 1-2 row adds parts: an `at_risk` row adds one part per order (`order:<id>`, value, the order's lane; a flag adds its red orders), any other row adds its stake once (key = subject, lane = the row's lane). Parts are de-duplicated by key, so an order counts once. Tiles: `exceptions` = queue rows; `usdAtRisk` = sum of parts; `otd28` = RCA otd; `pastLfd` = containers past carrier LFD and not out (held ones included).
 
 ---
@@ -320,12 +322,13 @@ Window state: `active` (start <= today <= end, or no end), `past`, `upcoming` (s
 
 ## 8. Acceptance
 `acceptance.json` = `run(db, config, "2026-12-28T12:00")`, keys sorted: `lanes{health, tenders, lastMile}`, `containers{clocks, board}`, `bills{gate, isf}`, `orders`, `holds`, `invoices`, `review`, `dispute`, `legAlerts`, `flags`, `rca`, `today{tiles, top, queue, atRisk}`, `readiness{windows, launch}`, `sites`, `oceanLanes`, `inlandLegs`.
-Map rollups: `oceanLanes` keyed `origin-port` (e.g. `INNSA-USHOU`) and `inlandLegs` keyed `port-node` (e.g. `USHOU-HOU`, with the 3PLs it runs through in `via`). Each scores its member lanes together with the section 5 formula and the same under-8 rule, and carries containers on the water, `usdAtRisk` (Today `atRisk` parts on member lanes, so an order counts once; cause flags are not attributed; origin-side rows `isf_late` and `doc_gap` attach to ocean lanes only, never to inland legs), the `worst` Today row, and endpoints with lat/lng and a chip code (a demand node whose id equals a US port code reads `PLT`, so no chip shows HOU to HOU). `sites` = every site plus demand nodes at the mean of their plant sites. Check 11 in `check.py` reconciles them with the lanes.
+Map rollups: `oceanLanes` keyed `origin-port` (e.g. `INNSA-USHOU`) and `inlandLegs` keyed `port-node` (e.g. `USHOU-HOU`, with the 3PLs it runs through in `via`). Each scores its member lanes together with the section 5 formula and the same under-8 rule, and carries containers on the water, `usdAtRisk` (Today `atRisk` parts on member lanes, so an order counts once; cause flags are not attributed; origin-side rows `isf_late` and `doc_gap` attach to ocean lanes only, never to inland legs), the `worst` Today row, `critical` (rows on it that are tier 1 or escalated to L3: any one draws the line red on the map whatever its health), and endpoints with lat/lng and a chip code (the node's `code`: the Houston plants read `PLT`, so no chip shows HOU to HOU; Dalton reads `DLT`). `sites` = every site plus demand nodes at the mean of their plant sites. Check 11 in `check.py` reconciles them with the lanes.
 Check 1: the TS engine must reproduce every number in it. `reference/check.py` asserts blueprint checks 2 to 9 and prints PASS/FAIL (check 10 is an app check). Check 12: the $ at risk tile = distinct order values in tiers 1-2 + exposures there, and no held container gets a dray row.
 
 ## 9. Where this differs from the blueprint, and why
 - Tier 2 sort: days short then $ (blueprint M1), not $ first (build prompt).
-- Kept slots sit after tier 3 and never displace tiers 1 to 3 (ops review, Dec 2026).
+- Kept slots sit after tier 3 and never displace tiers 1 to 3; the top list grows to show them (ops review, Dec 2026).
+- Tier 3 and 4 rows escalate by SLA multiple (L1 past SLA, L2 past 2x, L3 past 5x), and an unconfirmed delivery appointment due inside 24 h is tier 3 (ops review 2, Dec 2026).
 - Tier 1 is compliance stops only, sorted by hours to the hard limit; patterns take the tier of their member rows (ops review, Dec 2026).
 - Free days: Settings is the only source; `free_days_bl` is reference only, so check 8 (4 to 7) moves every dry clock.
 - Ocean prediction is floored by the carrier's latest ETA (story 6: carrier says +6 d, more than the 3.39 d prior). ASSUMPTION.
@@ -359,6 +362,7 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
     "isfBufferHours": 48,
     "podHours": 24,
     "apptConfirmHours": 48,
+    "apptUrgentHours": 24,
     "stepLimits": {
       "cargo_ready": 14,
       "gate_in": 3,
@@ -523,7 +527,8 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
       "docs": 2
     },
     "l2Hours": 24,
-    "l3Hours": 48
+    "l3Hours": 48,
+    "tscaLimitHours": 48
   },
   "terminal": {
     "freeDays": 7,
@@ -664,6 +669,11 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
   "today": {
     "top": 12,
     "keptSlots": 3,
+    "escalateAt": {
+      "L1": 1,
+      "L2": 2,
+      "L3": 5
+    },
     "slaHours": {
       "hold": 24,
       "isf_late": 4,
@@ -783,6 +793,7 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
 | `lifecycle.isfBufferHours` | ASSUMPTION | Blueprint M3: ISF by load -48h, buffer on the 24h rule |
 | `lifecycle.podHours` | ASSUMPTION | Blueprint s2: POD within 24h |
 | `lifecycle.apptConfirmHours` | ASSUMPTION | Blueprint s2: appointment confirmed T-48h |
+| `lifecycle.apptUrgentHours` | ASSUMPTION | A delivery appointment due inside 24h and not confirmed moves from tier 4 to tier 3: the truck may be turned away |
 | `laneStd.L01.ocean` | INFERENCE | Nhava Sheva to Houston 33 to 36d from the MECL Savannah time plus the extra leg (GB s1) |
 | `laneStd.L02.ocean` | FACT | Shanghai to Houston 28d, ONE EC4 (GB s1, Jun 2026) |
 | `laneStd.L03.ocean` | INFERENCE | Mundra to Houston, one call before Nhava Sheva on India to US Gulf services |
@@ -809,7 +820,7 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
 | `holds.delayDays.tsca` | HYPOTHESIS | TSCA hold adds 3 to 5 days |
 | `holds.delayDays.docs` | ASSUMPTION | Document hold, re-file and release |
 | `holds.l2Hours` | ASSUMPTION | Blueprint M4: hold over 24h goes to L2 |
-| `holds.l3Hours` | FACT | CBP holds TSCA cargo 48h at most, then EPA (19 CFR 12.122) |
+| `holds.l3Hours` | ASSUMPTION | Hold open past 48h goes to L3. The FACT behind it: CBP holds TSCA cargo 48h at most, then turns it over to EPA (19 CFR 12.122) |
 | `terminal.freeDays` | FACT | Port Houston Tariff 15 Sub. 095: 7 free days loaded import (Sep 2026) |
 | `terminal.examFreeDays` | FACT | Same tariff: 10 days if a CBP or USDA exam |
 | `terminal.ratePerDay` | FACT | $35.79 a day for a 20ft (PHA Sep 2026) |
@@ -841,7 +852,8 @@ One object. The TS app loads this file; Settings stores overrides in `db.setting
 | `gate.amberMinPassing` | ASSUMPTION | 6 of 7 documents passing at ETA -5 is amber, fewer is red |
 | `escalation.l3SlackDays` | ASSUMPTION | Slack below 0 is L2; 3 or more days short is L3 |
 | `patterns` | ASSUMPTION | Blueprint s5: one cause across 3+ shipments, or one carrier on one lane 3+ times in 7 days; a flag stays open 14 days after its last event |
-| `today.top` | ASSUMPTION | Blueprint M1: top 12, 3 slots kept for the oldest SLA breaches, placed after tier 3, never displacing tiers 1 to 3 |
+| `today.escalateAt` | ASSUMPTION | Tier 3 and 4 rows: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA. Holds and orders keep their own rules |
+| `today.top` | ASSUMPTION | Blueprint M1: top 12, 3 slots kept for the oldest SLA breaches, placed after tier 3, never displacing tiers 1 to 3; the list grows when tiers 1 to 3 fill it |
 | `today.slaHours` | ASSUMPTION | Hours ops has to clear each kind of row |
 | `fault` | ASSUMPTION | Blueprint M9: each cause coded Mstack, vendor or external |
 | `readiness.windows.q4` | FACT | FreightWaves 18 Dec 2026 |

@@ -137,5 +137,29 @@ ok = T['tiles']['usdAtRisk'] == want and len(T['atRisk']) == len({p['key'] for p
 check(12, '$ at risk counts each order once (tile, lanes); held containers get no dray row', ok,
       f'tile {T["tiles"]["usdAtRisk"]} = {len(orders12)} distinct orders + {other} exposure = {want}; ocean lanes {lane_risk}; dray rows on held containers {dray_on_held}')
 
+# 13. Ops review 2: free-time wording, escalation by SLA multiple, kept slots visible, closed means the empty is back, map red.
+E = cfg['today']['escalateAt']
+def lvl(r):
+    a = r['ageHours']
+    return None if a is None else next((l for l in ('L3', 'L2', 'L1') if a > E[l] * r['slaHours']), None)
+soon = [r for r in Q if r['kind'] == 'lfd_soon']
+late_appt = [r for r in soon if r['title'].startswith('Dray booked')]
+no_dray_false = [r['subject'] for r in soon if 'no dray booked' in r['title']]
+esc_ok = all(r['escalation'] == lvl(r) for r in Q if r['tier'] >= 3)
+kept = [r['subject'] for r in Q if r.get('keptSlot')]
+appt = [r for r in Q if r['kind'] == 'appt']
+closed_running = [cid for cid, c in out['containers'].items() if c['board']['step'] == 'empty_returned' and c['clocks']['detention'] and c['clocks']['detention']['open']]
+isf_txt = [d['why'] for b in out['bills'].values() for d in b['gate']['now']['docs'] if d['type'] == 'isf' and d['why'] and 'before load' in d['why']]
+isf_wrong = [t for t in isf_txt if ('buffer' in t) == any(v['isf']['violation'] and t.startswith(f"ISF filed {v['isf']['hoursBefore']:.1f}") for v in out['bills'].values())]
+chi = out['inlandLegs']['USHOU-CHI']
+ok = (bool(late_appt) and not no_dray_false and esc_ok and set(kept) <= set(T['top']) and len(kept) == min(3, sum(1 for r in Q if r['tier'] == 4 and r['pastSla']))
+      and all(r['tier'] == 3 for r in appt if r['title'].startswith('Appointment not confirmed,')) and not closed_running
+      and out['containers'][S['s4']['container']]['board']['step'] == 'empty_returned'
+      and out['containers']['NSOU6383243']['board']['step'] != 'empty_returned' and not isf_wrong
+      and chi['critical'] > 0 and out['inlandLegs']['USSAV-ATL']['to']['short'] == 'DLT')
+check(13, 'Ops review 2: dray after LFD named, tier 3/4 escalation by SLA multiple, kept slots in the top list, closed = empty back, map red rule', ok,
+      f'{late_appt[0]["title"] if late_appt else "no late-appointment row"}; kept {kept} in top {len(T["top"])}; appt rows {[(r["tier"], r["title"][:40]) for r in appt]}; '
+      f'closed with detention running {closed_running}; ISF texts {isf_txt}; HOU to CHI critical {chi["critical"]}; Dalton chip {out["inlandLegs"]["USSAV-ATL"]["to"]["short"]}')
+
 print(f'\n{sum(results)} of {len(results)} checks pass')
 sys.exit(0 if all(results) else 1)

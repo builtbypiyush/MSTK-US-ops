@@ -10,7 +10,7 @@ export type ReadinessWindow = { id: string; name: string; start: string; end: st
 export type Config = {
   version: number; windowDays: number; minDeliveries: number;
   lifecycle: { originDays: number; exportDays: number; customsDays: number; drayDays: number; devanDays: number; pickupDays: number; dockDays: number;
-    gateOffsetDays: number; isfRuleHours: number; isfBufferHours: number; podHours: number; apptConfirmHours: number;
+    gateOffsetDays: number; isfRuleHours: number; isfBufferHours: number; podHours: number; apptConfirmHours: number; apptUrgentHours: number;
     stepLimits: Record<string, number | 'ocean' | 'drayTransit' | 'linehaul'> };
   laneStd: Record<string, LaneStd>;
   ocean: { atSeaLateShare: number; lateMeanDays: number; carrierEtaFloor: boolean; wrongStandardDays: number };
@@ -33,7 +33,8 @@ export type Config = {
   gate: { amberMinPassing: number };
   escalation: { l3SlackDays: number };
   patterns: { days: number; min: number; openDays: number };
-  today: { top: number; keptSlots: number; slaHours: Record<string, number> };
+  /** escalateAt: tier 3 and 4 rows go L1 past SLA, L2 past L2 x SLA, L3 past L3 x SLA */
+  today: { top: number; keptSlots: number; escalateAt: { L1: number; L2: number; L3: number }; slaHours: Record<string, number> };
   fault: Record<string, Fault>;
   readiness: { lookaheadDays: number; windows: ReadinessWindow[] };
   launchGate: string[];

@@ -116,13 +116,13 @@ export default async function How() {
 
     <Card title="Formulas" sub="open one; the link on the right goes to the page that shows it">
       <div className="pc-mods">
-      <Mod code="M2" title="Free-time clocks" sub="three clocks per container, all starting at discharge" href="/free-time" open>
+      <Mod code="M2" title="Free-time clocks" sub="terminal and carrier clocks start at discharge; detention starts at gate-out" href="/free-time" open>
         <p><b>Terminal.</b> LFD = discharge + {C.terminal.freeDays} days ({C.terminal.examFreeDays} with an exam). Charged days × {usd(C.terminal.ratePerDay, 2)}, plus {usd(C.terminal.dwellFeePerDay, 2)} a day from charged day {C.terminal.dwellFeeFromDay}.</p>
         <p><b>Carrier demurrage.</b> LFD = discharge + carrier free days (dry {C.carrierDem.dry.freeDays}, tank {C.carrierDem.tank.freeDays}, or the carrier's own number in Settings). Charged days priced in tiers: the first {C.carrierDem.dry.bands[0]} at {usd(C.carrierDem.dry.rates[0])}, the next {C.carrierDem.dry.bands[1]} at {usd(C.carrierDem.dry.rates[1])}, the rest at {usd(C.carrierDem.dry.rates[2])} (dry).</p>
         <p><b>Detention.</b> Starts at gate-out: LFD = gate-out + {C.detention.dry.freeDays} days dry, {C.detention.tank.freeDays} tank; tiers {C.detention.dry.rates.map(r => usd(r)).join(' / ')} dry, {C.detention.tank.rates.map(r => usd(r)).join(' / ')} tank, until the empty is back.</p>
         <F>D&D = terminal + carrier demurrage + detention</F>
         <F>Burn per day = carrier rate on the first charged day + the terminal rate if terminal free time is also over</F>
-        <p>Alert: carrier LFD within 1 day, container not out, no dray appointment on or before the LFD, and not on a customs hold. A held container cannot be pulled, so its free time sits on the hold: ask the carrier for a free-time extension instead of booking dray.</p>
+        <p>Alert: carrier LFD within 1 day, container not out, no dray appointment on or before the LFD, and not on a customs hold. A held container cannot be pulled, so its free time sits on the hold: the broker files the corrected document in ACE the same day and asks about release under bond (19 CFR 12.123(b)). A free-time extension is a long shot when the paperwork is the importer’s.</p>
       </Mod>
       <Mod code="M3" title="Pre-arrival document gate" sub={`7 documents per BL, all due at ETA −${L.gateOffsetDays}`} href="/documents">
         <p>ISF, invoice and packing list, CoA, SDS, DG declaration, TSCA certification, HTS code. A document passes when it is in, has no open defect, and its fields match the product master (UN, class and packing group; TSCA cert type; HTS code).</p>

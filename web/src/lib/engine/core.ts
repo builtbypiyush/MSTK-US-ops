@@ -24,6 +24,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const money = (x: number) => '$' + pyRound(x, 2).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const pct = (x: number | null) => (x == null ? 'n/a' : pyRound(x * 100, 1).toFixed(1) + '%');
 export const f1 = (x: number) => pyRound(x, 1).toFixed(1);
+/** '$5,000': whole dollars */
+export const usd0 = (x: number) => '$' + pyRound(x).toLocaleString('en-US');
 /** str() of a value Python holds as a float (round(x, 2) and the like): 100.0, 18.5 */
 export const pf = (x: number | null) => (x == null ? 'None' : Number.isInteger(x) ? x.toFixed(1) : String(x));
 /** num() in the reference: a number from the data, whole values without '.0' */
@@ -57,7 +59,7 @@ export function cmpKey(a: Key, b: Key) {
 export const sortBy = <T>(xs: T[], key: (x: T) => Key) => xs.map(x => ({ x, k: key(x) })).sort((p, q) => cmpKey(p.k, q.k)).map(p => p.x);
 export const strSort = (xs: string[]) => [...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-export const STEPS: Step[] = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'empty_returned', 'delivered', 'pod'];
+export const STEPS: Step[] = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'delivered', 'pod', 'empty_returned'];
 export const LEGS = ['origin', 'export', 'ocean', 'customs', 'dray', 'devan', 'pickup', 'linehaul', 'dock'] as const;
 export type LegName = (typeof LEGS)[number];
 export const DOCS = ['isf', 'ci_pl', 'coa', 'sds', 'dg_decl', 'tsca_cert', 'hts'] as const;

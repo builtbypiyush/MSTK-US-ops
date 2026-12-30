@@ -65,7 +65,7 @@ export default async function FreeTime() {
   let head: string;
   if (hh && hr?.clocks) {
     const n = hh.containers.length;
-    head = `${Num(n)} ${city(hPort)} ${plural(n, 'container')} on a ${hh.type === 'tsca' ? 'TSCA' : 'customs'} hold ${passes ? `will pass the carrier's last free day on ${fmtDate(hr.clocks.carrierLfd)} before release on ${fmtDate(hh.projectedRelease)}` : `release on ${fmtDate(hh.projectedRelease)}, inside the carrier LFD`}: ${usd(hh.ddProjected)} projected${passes ? ', so ask the carrier for a free-time extension' : ''}.`;
+    head = `${Num(n)} ${city(hPort)} ${plural(n, 'container')} on a ${hh.type === 'tsca' ? 'TSCA' : 'customs'} hold ${passes ? `will pass the carrier's last free day on ${fmtDate(hr.clocks.carrierLfd)} before release on ${fmtDate(hh.projectedRelease)}` : `release on ${fmtDate(hh.projectedRelease)}, inside the carrier LFD`}: ${usd(hh.ddProjected)} projected${passes ? ', unless the broker files the corrected certification today' : ''}.`;
   } else if (lead) {
     const n = lead.rows.length;
     head = `${Num(n)} ${city(lead.port)} ${plural(n, 'container')} ${n === 1 ? 'hits' : 'hit'} the carrier's last free day ${whenText(lead.d)}; ${usd(sumOf(lead.rows, r => r.k.burnPerDay))} a day after that.`;
@@ -77,10 +77,10 @@ export default async function FreeTime() {
   } else head = 'No container is at a US port right now.';
   const otherSoon = [...soonGroups.values()].filter(g => g !== lead).flatMap(g => g.rows);
   const also: string[] = [];
-  if (hh && lead) also.push(`${Num(lead.rows.length)} other ${city(lead.port)} ${plural(lead.rows.length, 'container')} ${lead.rows.length === 1 ? 'hits' : 'hit'} the carrier LFD ${whenText(lead.d)} with no dray booked; ${usd(sumOf(lead.rows, r => r.k.burnPerDay))} a day after that.`);
+  if (hh && lead) also.push(`${Num(lead.rows.length)} other ${city(lead.port)} ${plural(lead.rows.length, 'container')} ${lead.rows.length === 1 ? 'hits' : 'hit'} the carrier LFD ${whenText(lead.d)} with no dray on or before it; ${usd(sumOf(lead.rows, r => r.k.burnPerDay))} a day after that.`);
   if (hh && !lead && past.length) also.push(`${Num(past.length)} ${plural(past.length, 'container is', 'containers are')} already past the carrier LFD, burning ${usd(sumOf(past, r => r.k.burnPerDay))} a day.`);
   if (!hh && lead && past.length) also.push(`${Num(past.length)} more ${plural(past.length, 'is', 'are')} already past it, burning ${usd(sumOf(past, r => r.k.burnPerDay))} a day with ${usd(sumOf(past, r => r.k.total))} accrued.`);
-  if (otherSoon.length && !hh) also.push(`${Num(otherSoon.length)} other ${plural(otherSoon.length, 'container reaches', 'containers reach')} the carrier LFD inside a day with no dray booked before it.`);
+  if (otherSoon.length && !hh) also.push(`${Num(otherSoon.length)} other ${plural(otherSoon.length, 'container reaches', 'containers reach')} the carrier LFD inside a day with no dray on or before it.`);
 
   const dem = C.carrierDem.dry, det = C.detention.dry, T = C.terminal;
   const carrierFree = dem.freeDays === 4 ? `4 under Maersk's 2026 tariff` : `${dem.freeDays} (set in Settings; Maersk's 2026 tariff gives 4)`;

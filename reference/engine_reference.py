@@ -21,6 +21,7 @@ def hrs(a, b): return (dtp(a) - dtp(b)).total_seconds() / 3600 if isinstance(a, 
 def money(x): return '$' + format(round(x, 2), ',.2f')      # TS: pyRound(x, 2) then en-US grouping with 2 decimals
 def pct(x): return 'n/a' if x is None else format(round(x * 100, 1), '.1f') + '%'   # TS: pyRound(x * 100, 1).toFixed(1)
 def f1(x): return format(round(x, 1), '.1f')
+def usd0(x): return '$' + format(round(x), ',')     # TS: pyRound(x) with en-US grouping
 def num(x):
     """A number from the data in text: whole values without '.0' (JSON cannot tell 2 from 2.0 once it reaches JS). TS: String(x)."""
     if x is None: return 'None'
@@ -38,7 +39,7 @@ def fdt(s):
     d = dtp(s); return f'{d.day} {d.strftime("%b")} {d.strftime("%H:%M")}'
 def fdate(o):
     d = dt.date.fromordinal(int(o)); return f'{d.day} {d.strftime("%b")}'
-STEPS = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'empty_returned', 'delivered', 'pod']
+STEPS = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'delivered', 'pod', 'empty_returned']
 LEGS = ['origin', 'export', 'ocean', 'customs', 'dray', 'devan', 'pickup', 'linehaul', 'dock']
 DOCS = ['isf', 'ci_pl', 'coa', 'sds', 'dg_decl', 'tsca_cert', 'hts']
 DOC_NAME = {'isf': 'ISF', 'ci_pl': 'Invoice and packing list', 'coa': 'CoA', 'sds': 'SDS', 'dg_decl': 'DG declaration',
@@ -186,8 +187,10 @@ def doc_pass(x, bl, d, t):
     if d['type'] == 'isf':
         f = bl['isf_filed_at']
         if f is None or f > t: return False, 'ISF not filed'
-        h = hrs(bl['load_at'], f)
-        if h < x.C['lifecycle']['isfBufferHours']: return False, f'ISF filed {f1(h)} h before load, under the {x.C["lifecycle"]["isfBufferHours"]} h buffer'
+        h = hrs(bl['load_at'], f); LC = x.C['lifecycle']
+        if h < LC['isfRuleHours']:
+            return False, f"ISF filed {f1(h)} h before load: broke CBP's {LC['isfRuleHours']}-hour rule ({usd0(x.C['isfPenalty'])} exposure)"
+        if h < LC['isfBufferHours']: return False, f'ISF filed {f1(h)} h before load, under the {LC["isfBufferHours"]} h buffer'
         return True, None
     if d['received_at'] is None or d['received_at'] > t: return False, f'{DOC_NAME[d["type"]]} not received'
     p = x.prod[bl['product']]
@@ -711,12 +714,12 @@ def bl_clock_summary(x, bid):
     g = gate(x, bid)
     return dict(containers=len(at), terminalLfd=min(k['terminal']['lfd'] for k in at), carrierLfd=min(k['carrier']['lfd'] for k in at),
                 carrierFreeDay=max(k['carrier']['freeDay'] for k in at), carrierFreeDays=at[0]['carrier']['free'],
+                carrierCharged=max(k['carrier']['charged'] for k in at),
                 burnPerDay=r2(sum(nd)), ddToDate=r2(sum(k['total'] for k in at)),
                 gate=dict(status=g['atGate']['status'] if g['atGate'] else None, date=g['gateDate'], now=g['now']['status']))
 
 ORIGIN_KINDS = ('isf_late', 'doc_gap')     # origin-side: they attach to the ocean lane, never to the inland leg
 HOLD_WORD = {'tsca': 'TSCA', 'xray': 'X-ray exam', 'intensive': 'intensive exam', 'docs': 'document'}
-def usd0(x): return '$' + format(round(x), ',')     # TS: pyRound(x) with en-US grouping
 def left_text(h): return f'passed {round(-h)}h ago' if h < 0 else f'{round(h)}h left'
 
 def carrier_lfd_limit(x, bid):
@@ -748,15 +751,16 @@ def today(x, with_rows=True):
         else:
             lfd, left = carrier_lfd_limit(x, h['bl'])
             lim = f'Hard limit: carrier LFD {fdate(lfd)}; {left_text(left)}'
-        todo = {'tsca': f'File the corrected {p["tsca_cert"]} TSCA certification', 'docs': 'Send the broker the corrected documents'}.get(h['type'], 'Ask the broker for the exam date')
+        todo = {'tsca': f'Broker files the corrected {p["tsca_cert"]} TSCA certification in ACE today; ask about release under bond (19 CFR 12.123(b))',
+                'docs': 'Send the broker the corrected documents'}.get(h['type'], 'Ask the broker for the exam date')
+        ext = 'A free-time extension is a long shot when the paperwork is ours' if h['type'] == 'tsca' else 'Ask the carrier for a free-time extension'
         rel = od(hv['projectedRelease'])
         if cs and od(cs['carrierLfd']) < rel:
             note = (f'On {HOLD_WORD[h["type"]]} hold: carrier LFD {fdate(od(cs["carrierLfd"]))} will pass before release (projected {fdate(rel)}). '
-                    f'{usd0(hv["ddProjected"])} projected. {todo} and ask the carrier for a free-time extension')
+                    f'{usd0(hv["ddProjected"])} projected. {todo}. {ext}')
         else:
             note = f'On {HOLD_WORD[h["type"]]} hold: release projected {fdate(rel)}' + (f', inside carrier LFD {fdate(od(cs["carrierLfd"]))}' if cs else '') + f'. {todo}'
         why = [f'{h["reason"]}. Open {round(hv["ageHours"])}h, {hv["level"]}', lim, note]
-        if h['type'] == 'tsca': why.append('Release under bond is possible while the certification is fixed (19 CFR 12.123(b))')
         if g['atGate'] and g['atGate']['status'] != 'green':
             why.append(f'Document gate was {g["atGate"]["status"]} on {fdate(od(g["gateDate"]))} and nobody cleared it')
         row(1, 'hold', 'bl:' + h['bl'], f'{h["type"].upper() if h["type"] == "tsca" else h["type"].capitalize()} hold at {x.site[x.lane[b["lane"]]["port"]]["city"]}: '
@@ -815,12 +819,25 @@ def today(x, with_rows=True):
                 [f'{ncont(len(past))} still at the terminal after LFD {fdate(od(min(k["carrier"]["lfd"] for k in past)))}',
                  f'Burning {money(r2(pd))}/day; {money(r2(sum(k["total"] for k in past)))} accrued'], (0, -pd), bl=b['id'], perDay=r2(pd), clocks=cs, escalation='L2')
         if soon:
+            # the rule: no dray on or before the carrier LFD. A dray booked after the LFD is named, with what it costs to keep it
             pd = sum(k['burnPerDay'] for k in soon)
-            d = min(k['carrier']['daysToLfd'] for k in soon)
-            row(3, 'lfd_soon', 'bl:' + b['id'], f'Carrier free time ends {"today" if d == 0 else "tomorrow"}, no dray booked: BL {b["id"]}', pd, 'exposure',
-                ds(od(min(k['carrier']['lfd'] for k in soon)) - 1) + 'T00:00',
-                [f'{ncont(len(soon))}, carrier LFD {fdate(od(min(k["carrier"]["lfd"] for k in soon)))}', f'{money(r2(pd))}/day once LFD passes',
-                 'Book a hazmat dray appointment before LFD'], (1, -pd), bl=b['id'], perDay=r2(pd), clocks=cs, escalation='L1')
+            d = min(k['carrier']['daysToLfd'] for k in soon); lfd = od(min(k['carrier']['lfd'] for k in soon))
+            appts = [x.cont[k['container']]['dray_appt_at'] for k in soon]
+            when = 'today' if d == 0 else 'tomorrow'
+            if all(appts):
+                a = min(appts); gap = od(a) - lfd
+                cost = sum(clocks(x, x.cont[k['container']], end_override=od(x.cont[k['container']]['dray_appt_at']))['total'] - k['total'] for k in soon)
+                title = (f'Dray booked {fdt(a)}, {"a day" if gap == 1 else str(gap) + " days"} after the {fdate(lfd)} LFD: '
+                         f'pull {"it" if len(soon) == 1 else "them"} to {when} or pay {usd0(cost)}')
+                why = [f'{ncont(len(soon))} on BL {b["id"]}, carrier LFD {fdate(lfd)}; dray appointment {fdt(a)}',
+                       f'{money(r2(pd))}/day once LFD passes; {usd0(cost)} by the appointment',
+                       'Move the hazmat dray appointment to on or before the LFD']
+            else:
+                title = f'Carrier free time ends {when}, no dray on or before the LFD: BL {b["id"]}'
+                why = [f'{ncont(len(soon))}, carrier LFD {fdate(lfd)}', f'{money(r2(pd))}/day once LFD passes',
+                       'Book a hazmat dray appointment on or before the LFD']
+            row(3, 'lfd_soon', 'bl:' + b['id'], title, pd, 'exposure', ds(lfd - 1) + 'T00:00', why, (1, -pd),
+                bl=b['id'], perDay=r2(pd), clocks=cs, escalation='L1')
         if det:
             pd = sum(k['burnPerDay'] for k in det)
             late_ = min(k['detention']['daysToLfd'] for k in det) < 0
@@ -841,8 +858,14 @@ def today(x, with_rows=True):
         if l['appt_at'] and l['delivered_at'] is None and l['appt_confirmed_at'] is None and l['carrier'] and \
                 hrs(dtp(l['appt_at']), x.now) <= C['lifecycle']['apptConfirmHours']:
             op = (dtp(l['appt_at']) - dt.timedelta(hours=C['lifecycle']['apptConfirmHours'])).isoformat()[:16]
-            row(4, 'appt', 'order:' + o['id'], f'Appointment not confirmed: {l["id"]} to {x.cust[o["customer"]]["name"]}', 0.0, 'none', op,
-                [f'Appointment {fdt(l["appt_at"])}, not confirmed {C["lifecycle"]["apptConfirmHours"]}h ahead'], (op,), order=o['id'], leg=l['id'], escalation='L1')
+            due = r2(hrs(dtp(l['appt_at']), x.now)); U = C['lifecycle']['apptUrgentHours']
+            why = [f'Appointment {fdt(l["appt_at"])}, not confirmed {C["lifecycle"]["apptConfirmHours"]}h ahead']
+            if due <= U:      # due inside a day and still not confirmed: the truck may be turned away, so it is a money clock
+                row(3, 'appt', 'order:' + o['id'], f'Appointment not confirmed, {left_text(due)}: {l["id"]} to {x.cust[o["customer"]]["name"]}', 0.0, 'none', op,
+                    why + [f'Due inside {U}h and not confirmed: tier 3 until the customer confirms'], (1, 0), order=o['id'], leg=l['id'], escalation='L1')
+            else:
+                row(4, 'appt', 'order:' + o['id'], f'Appointment not confirmed: {l["id"]} to {x.cust[o["customer"]]["name"]}', 0.0, 'none', op,
+                    why, (op,), order=o['id'], leg=l['id'], escalation='L1')
         if l['delivered_at'] and l['pod_at'] is None and hrs(x.now, dtp(l['delivered_at'])) > C['lifecycle']['podHours']:
             op = (dtp(l['delivered_at']) + dt.timedelta(hours=C['lifecycle']['podHours'])).isoformat()[:16]
             row(4, 'pod', 'order:' + o['id'], f'POD missing: {l["id"]}, {x.cust[o["customer"]]["name"]}', 0.0, 'none', op,
@@ -891,27 +914,36 @@ def today(x, with_rows=True):
         out.append(fr)
     out = sorted([r for r in out if r['subject'] not in gone], key=key)
     for r in out: del r['_sort']
+    # tier 3 and 4 escalate by how far past SLA they are: L1 past SLA, L2 past 2x, L3 past 5x (holds and orders keep their own rules)
+    E = C['today']['escalateAt']
+    for r in out:
+        if r['tier'] < 3: continue
+        a = r['ageHours']
+        r['escalation'] = None if a is None else next((lv for lv in ('L3', 'L2', 'L1') if a > E[lv] * r['slaHours']), None)
     # kept slots: up to K of the oldest past-SLA rows, after tier 3 and before the rest of tier 4; tiers 1 to 3 are never displaced
     N, K = C['today']['top'], C['today']['keptSlots']
     t4 = [r for r in out if r['tier'] == 4]
     keep = sorted([r for r in t4 if r['pastSla']], key=lambda r: (-r['ageHours'], r['subject']))[:K]
     out = [r for r in out if r['tier'] <= 3] + keep + [r for r in t4 if r not in keep]
-    top = out[:N]
+    n123 = sum(1 for r in out if r['tier'] <= 3)
+    top = out[:max(N, n123 + len(keep))]     # the kept slots always show: when tiers 1 to 3 fill the top 12, the list grows to hold them
     WHY = {1: f'Tier 1, cargo stopped by compliance: an open customs or TSCA hold, or a failed document gate still fixable before ETA. '
               f'Sorted by hours left to the hard limit (TSCA: {TL}h after the hold opens, when CBP turns the cargo over to EPA; others: the carrier LFD), then by $',
            2: 'Tier 2, promise at risk: an open order predicted after its promise date. Sorted by days short, then by order value',
-           3: 'Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. '
-              'Sorted by $ a day, then by $',
+           3: f'Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day '
+              f'and delivery appointments due inside {C["lifecycle"]["apptUrgentHours"]}h and not confirmed, then other $. Sorted by $ a day, then by $',
            4: f'Tier 4, hygiene: POD missing, appointment not confirmed {C["lifecycle"]["apptConfirmHours"]}h ahead, invoice to dispute, truck tender alert, '
               'ISF already filed late. Sorted oldest first'}
+    ESC_RULE = (f' Escalation: L1 once past SLA, L2 past {num(C["today"]["escalateAt"]["L2"])}x SLA, L3 past {num(C["today"]["escalateAt"]["L3"])}x SLA')
     for r in out:
         pre = ''
         if r['kind'] == 'flag':
             pre = (f'A pattern sits in the tier of its highest member row; its {len(r["members"])} member orders fold into it. ' if r['members'] else
                    'A pattern with no open order on it counts as other $. ' if r['tier'] == 3 else 'A pattern with no open order and no $. ')
-        r['rankWhy'] = pre + WHY[r['tier']]
+        r['rankWhy'] = pre + WHY[r['tier']] + (ESC_RULE if r['tier'] >= 3 else '')
     for r in keep:
-        r['keptSlot'] = True; r['rankWhy'] = f'Kept slot: one of up to {K} oldest rows past SLA, placed after tier 3 and before the rest of tier 4. ' + WHY[4]
+        r['keptSlot'] = True
+        r['rankWhy'] = f'Kept slot: one of up to {K} oldest rows past SLA, placed after tier 3 and always in the top list. ' + WHY[4] + ESC_RULE
     for i, r in enumerate(out): r['rank'] = i + 1
     # $ at risk: every order value once (a pattern's orders count once), plus each exposure once
     parts = {}
@@ -978,8 +1010,9 @@ def readiness(x):
 def board(x, c):
     bl = x.bl[c['bl']]; lid = bl['lane']; st = x.std(lid); L = x.C['lifecycle']['stepLimits']
     cur = None
-    for s in STEPS:
-        if x.act(c['id'], s): cur = s
+    for s in STEPS:      # the current step is the last one before the first step with no actual (an empty back early does not close a shipment that is not delivered)
+        if not x.act(c['id'], s): break
+        cur = s
     if cur is None: return dict(container=c['id'], step=None, stuck=False)
     i = STEPS.index(cur)
     if i == len(STEPS) - 1: return dict(container=c['id'], step=cur, seq=i + 1, next=None, daysInStep=None, limit=None, stuck=False)
@@ -1002,7 +1035,9 @@ def short_code(s):
     return s['id']
 
 def node_code(x, n):
-    """Chip code of a demand node: its id, or PLT when the id equals a US port code (the Houston plants), so no chip reads HOU->HOU."""
+    """Chip code of a demand node: its seed code (DLT for Dalton, whose id is ATL), else its id, or PLT when the id equals a US port code
+    (the Houston plants), so no chip reads HOU->HOU."""
+    if n.get('code'): return n['code']
     return 'PLT' if any(s['kind'] == 'us_port' and s['code'][2:] == n['id'] for s in x.db['sites']) else n['id']
 
 def places(x):
@@ -1035,10 +1070,11 @@ def rollup(x, key, frm, to, lids, T, P, via=None, inland=False):
     rows = [r for r in T['queue'] if row_lane(x, r) in lids and not (inland and r['kind'] in ORIGIN_KINDS)]
     risk = sum(p['usd'] for p in T['atRisk'] if p['lane'] in lids and not (inland and p['rowKind'] in ORIGIN_KINDS))
     w = rows[0] if rows else None
+    crit = sum(1 for r in rows if r['tier'] == 1 or r.get('escalation') == 'L3')     # an open tier 1 row or an L3 escalation draws the line red
     pt = lambda i: dict(id=i, short=P[i]['short'], name=P[i]['name'], lat=P[i]['lat'], lng=P[i]['lng'])
     return dict(key=key, **{'from': pt(frm)}, to=pt(to), via=[pt(v) for v in (via or [])], lanes=list(lids),
                 status='live' if any(x.lane[l]['status'] == 'live' for l in lids) else 'proposed',
-                health=h, onWater=len(water), containersOnWater=sorted(water), usdAtRisk=r2(risk), exceptions=len(rows),
+                health=h, onWater=len(water), containersOnWater=sorted(water), usdAtRisk=r2(risk), exceptions=len(rows), critical=crit,
                 worst=dict(rank=w['rank'], tier=w['tier'], kind=w['kind'], subject=w['subject'], title=w['title'], stake=w['stake'],
                            stakeKind=w['stakeKind'], escalation=w.get('escalation'), top=w['subject'] in T['top']) if w else None,
                 info=dict(f='Rollup of ' + str(len(lids)) + (' lane' if len(lids) == 1 else ' lanes') + '; health uses the section 9 formula over their combined deliveries, containers, BLs, tenders and invoices',

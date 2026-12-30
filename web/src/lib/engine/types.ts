@@ -1,7 +1,8 @@
 // Seed tables (SPEC section 2). Every table is an array of plain row objects after store.normalizeDb.
 export type Site = { id: string; kind: 'origin_port' | 'us_port' | '3pl' | 'plant'; name: string; city: string; region: string; code: string | null;
   lat: number; lng: number; vendor: string | null; stock: { product: string; kg: number; note: string }[] };
-export type DemandNode = { id: string; name: string; sites: string[] };
+/** code = the map chip code (PLT for the Houston plants, DLT for Dalton, whose id is ATL) */
+export type DemandNode = { id: string; name: string; sites: string[]; code?: string };
 export type Customer = { id: string; name: string; node: string; site: string; priority: 'A' | 'B' | 'C'; dock_open: string; dock_close: string; contact: string };
 export type LaneRow = { id: string; name: string; origin: string; port: string; node: string; devan_site: string; products: string[]; status: 'live' | 'proposed';
   launch: ({ notes?: Record<string, string> } & Record<string, unknown>) | null };
@@ -14,7 +15,7 @@ export type Bill = { id: string; lane: string; carrier: string; forwarder: strin
   order: string | null; vessel: string; voyage: string; booked_at: string; etd_planned: string; load_at: string; atd: string | null; booked_transit: number;
   eta_planned: string; eta_current: string; ata: string | null; isf_filed_at: string | null; free_days_bl: number | null };
 export type Container = { id: string; bl: string; type: '20DV' | 'ISO'; packing: string; kg: number; devan_site: string; dray_vendor: string | null; dray_appt_at: string | null };
-export type Step = 'booked' | 'cargo_ready' | 'gate_in' | 'sailed' | 'discharged' | 'released' | 'gate_out' | 'at_3pl' | 'devanned' | 'empty_returned' | 'delivered' | 'pod';
+export type Step = 'booked' | 'cargo_ready' | 'gate_in' | 'sailed' | 'discharged' | 'released' | 'gate_out' | 'at_3pl' | 'devanned' | 'delivered' | 'pod' | 'empty_returned';
 export type Milestone = { container: string; step: Step; seq: number; planned: string; actual: string | null };
 export type DocType = 'isf' | 'ci_pl' | 'coa' | 'sds' | 'dg_decl' | 'tsca_cert' | 'hts';
 export type DocRow = { id: string; bl: string; type: DocType; received_at: string | null; status: 'ok' | 'defect' | 'pending'; defect: string | null; defect_at: string | null;

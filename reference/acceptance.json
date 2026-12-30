@@ -7475,7 +7475,7 @@
       {
        "ok": false,
        "type": "isf",
-       "why": "ISF filed 18.0 h before load, under the 48 h buffer"
+       "why": "ISF filed 18.0 h before load: broke CBP's 24-hour rule ($5,000 exposure)"
       },
       {
        "ok": true,
@@ -7888,7 +7888,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -7986,7 +7986,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8084,7 +8084,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8182,7 +8182,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8280,7 +8280,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8378,7 +8378,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8526,7 +8526,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8624,7 +8624,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8722,7 +8722,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8820,7 +8820,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -8918,7 +8918,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9016,7 +9016,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9114,7 +9114,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9212,7 +9212,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9408,7 +9408,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9506,7 +9506,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9604,7 +9604,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9702,7 +9702,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9800,7 +9800,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9898,7 +9898,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -9996,7 +9996,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10094,7 +10094,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10192,7 +10192,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10388,7 +10388,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10486,7 +10486,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10656,7 +10656,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10754,7 +10754,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10852,7 +10852,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -10950,7 +10950,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11048,7 +11048,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11146,7 +11146,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11244,7 +11244,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11342,7 +11342,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11440,7 +11440,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11538,7 +11538,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11636,7 +11636,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11809,7 +11809,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -11932,7 +11932,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12030,7 +12030,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12128,7 +12128,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12226,7 +12226,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12324,7 +12324,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12422,7 +12422,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12520,7 +12520,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12618,7 +12618,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12716,7 +12716,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12814,7 +12814,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -12912,7 +12912,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13010,7 +13010,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13108,7 +13108,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13206,7 +13206,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13304,7 +13304,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13402,7 +13402,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13500,7 +13500,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13598,7 +13598,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13696,7 +13696,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13794,7 +13794,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13892,7 +13892,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -13990,7 +13990,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14088,7 +14088,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14186,7 +14186,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14284,7 +14284,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14382,7 +14382,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14480,7 +14480,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14578,7 +14578,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14748,7 +14748,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14846,7 +14846,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -14944,7 +14944,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15042,7 +15042,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15140,7 +15140,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15238,7 +15238,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15336,7 +15336,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15434,7 +15434,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15532,7 +15532,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15630,7 +15630,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15728,7 +15728,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15826,7 +15826,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -15924,7 +15924,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16022,7 +16022,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16145,7 +16145,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16243,7 +16243,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16341,7 +16341,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16439,7 +16439,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16537,7 +16537,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16635,7 +16635,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16733,7 +16733,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16856,7 +16856,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -16954,7 +16954,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17052,7 +17052,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17150,7 +17150,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17273,7 +17273,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17371,7 +17371,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17469,7 +17469,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17592,7 +17592,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17690,7 +17690,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17788,7 +17788,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -17886,7 +17886,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -18272,7 +18272,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -18493,7 +18493,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -18591,7 +18591,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -18685,10 +18685,10 @@
   "NSOU5229809": {
    "board": {
     "container": "NSOU5229809",
-    "daysInStep": null,
-    "limit": null,
-    "next": null,
-    "seq": 12,
+    "daysInStep": 2,
+    "limit": 2,
+    "next": "empty_returned",
+    "seq": 11,
     "step": "pod",
     "stuck": false
    },
@@ -18787,7 +18787,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -18885,7 +18885,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19008,7 +19008,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19131,7 +19131,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19229,7 +19229,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19327,7 +19327,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19421,10 +19421,10 @@
   "NSOU6383243": {
    "board": {
     "container": "NSOU6383243",
-    "daysInStep": null,
-    "limit": null,
-    "next": null,
-    "seq": 12,
+    "daysInStep": 0,
+    "limit": 2,
+    "next": "empty_returned",
+    "seq": 11,
     "step": "pod",
     "stuck": false
    },
@@ -19523,7 +19523,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19621,7 +19621,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19719,7 +19719,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19817,7 +19817,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -19915,7 +19915,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20111,7 +20111,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20209,7 +20209,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20307,7 +20307,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20405,7 +20405,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20528,7 +20528,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20626,7 +20626,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20724,7 +20724,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20822,7 +20822,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -20920,7 +20920,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21018,7 +21018,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21116,7 +21116,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21214,7 +21214,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21312,7 +21312,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21410,7 +21410,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21508,7 +21508,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21606,7 +21606,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21704,7 +21704,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21802,7 +21802,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21900,7 +21900,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -21998,7 +21998,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22096,7 +22096,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22194,7 +22194,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22292,7 +22292,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22390,7 +22390,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22538,7 +22538,7 @@
     "limit": null,
     "next": null,
     "seq": 12,
-    "step": "pod",
+    "step": "empty_returned",
     "stuck": false
    },
    "clocks": {
@@ -22981,6 +22981,7 @@
  "inlandLegs": {
   "USEWR-NJ": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "USEWR",
@@ -23087,6 +23088,7 @@
    "containersOnWater": [
     "NSOU5530871"
    ],
+   "critical": 2,
    "exceptions": 2,
    "from": {
     "id": "USHOU",
@@ -23201,6 +23203,7 @@
   },
   "USHOU-CHI": {
    "containersOnWater": [],
+   "critical": 2,
    "exceptions": 3,
    "from": {
     "id": "USHOU",
@@ -23340,6 +23343,7 @@
     "PCLU8813402",
     "PCLU8813417"
    ],
+   "critical": 5,
    "exceptions": 9,
    "from": {
     "id": "USHOU",
@@ -23464,6 +23468,7 @@
   },
   "USHOU-MID": {
    "containersOnWater": [],
+   "critical": 1,
    "exceptions": 1,
    "from": {
     "id": "USHOU",
@@ -23580,6 +23585,7 @@
   },
   "USHOU-STK": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 1,
    "from": {
     "id": "USHOU",
@@ -23694,6 +23700,7 @@
   },
   "USLAX-STK": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "USLAX",
@@ -23801,6 +23808,7 @@
     "NSOU4091735",
     "NSOU9317794"
    ],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "USORF",
@@ -23905,6 +23913,7 @@
   },
   "USSAV-ATL": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 1,
    "from": {
     "id": "USSAV",
@@ -23995,7 +24004,7 @@
     "lat": 34.77,
     "lng": -84.97,
     "name": "Dalton",
-    "short": "ATL"
+    "short": "DLT"
    },
    "usdAtRisk": 0,
    "via": [
@@ -34216,6 +34225,7 @@
     "NSOU3768046",
     "NSOU5719499"
    ],
+   "critical": 4,
    "exceptions": 4,
    "from": {
     "id": "AEJEA",
@@ -34325,6 +34335,7 @@
     "HBXT4038159",
     "HBXT4150478"
    ],
+   "critical": 2,
    "exceptions": 3,
    "from": {
     "id": "CNSHA",
@@ -34435,6 +34446,7 @@
   },
   "CNSHA-USLAX": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "CNSHA",
@@ -34533,6 +34545,7 @@
    "containersOnWater": [
     "NSOU5530871"
    ],
+   "critical": 2,
    "exceptions": 3,
    "from": {
     "id": "INMUN",
@@ -34641,6 +34654,7 @@
   },
   "INMUN-USSAV": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "INMUN",
@@ -34737,6 +34751,7 @@
   },
   "INNSA-USEWR": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "INNSA",
@@ -34837,6 +34852,7 @@
     "NSOU3085425",
     "NSOU4895650"
    ],
+   "critical": 1,
    "exceptions": 2,
    "from": {
     "id": "INNSA",
@@ -34952,6 +34968,7 @@
     "NSOU4091735",
     "NSOU9317794"
    ],
+   "critical": 0,
    "exceptions": 0,
    "from": {
     "id": "INNSA",
@@ -35048,6 +35065,7 @@
   },
   "INNSA-USSAV": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 1,
    "from": {
     "id": "INNSA",
@@ -35159,6 +35177,7 @@
     "PCLU8813402",
     "PCLU8813417"
    ],
+   "critical": 2,
    "exceptions": 4,
    "from": {
     "id": "KRPUS",
@@ -35267,6 +35286,7 @@
   },
   "OMSLL-USHOU": {
    "containersOnWater": [],
+   "critical": 0,
    "exceptions": 1,
    "from": {
     "id": "OMSLL",
@@ -35362,13 +35382,13 @@
    "worst": {
     "escalation": "L1",
     "kind": "appt",
-    "rank": 20,
+    "rank": 11,
     "stake": 0.0,
     "stakeKind": "none",
     "subject": "order:SO-10196",
-    "tier": 4,
-    "title": "Appointment not confirmed: TL-3214 to Channelview Adhesives",
-    "top": false
+    "tier": 3,
+    "title": "Appointment not confirmed, 23h left: TL-3214 to Channelview Adhesives",
+    "top": true
    }
   }
  },
@@ -49820,7 +49840,7 @@
    "lng": -84.97,
    "name": "Dalton",
    "region": "GA",
-   "short": "ATL",
+   "short": "DLT",
    "sites": [
     "P15"
    ]
@@ -50300,6 +50320,7 @@
     "bl": "NSOL264418201",
     "clocks": {
      "burnPerDay": 1200.0,
+     "carrierCharged": 0,
      "carrierFreeDay": 3,
      "carrierFreeDays": 4,
      "carrierLfd": "2026-12-29",
@@ -50314,7 +50335,7 @@
     },
     "escalation": "L3",
     "folded": [],
-    "heldNote": "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. File the corrected positive TSCA certification and ask the carrier for a free-time extension",
+    "heldNote": "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. Broker files the corrected positive TSCA certification in ACE today; ask about release under bond (19 CFR 12.123(b)). A free-time extension is a long shot when the paperwork is ours",
     "hold": "HD-108",
     "hoursLeft": -3.0,
     "kind": "hold",
@@ -50333,8 +50354,7 @@
     "why": [
      "TSCA certification type does not match: certificate says negative, product is TSCA-subject. Open 51h, L3",
      "Hard limit: CBP turns TSCA cargo over to EPA 48h after the hold opens (19 CFR 12.122); passed 3h ago",
-     "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. File the corrected positive TSCA certification and ask the carrier for a free-time extension",
-     "Release under bond is possible while the certification is fixed (19 CFR 12.123(b))",
+     "On TSCA hold: carrier LFD 29 Dec will pass before release (projected 30 Dec). $2,400 projected. Broker files the corrected positive TSCA certification in ACE today; ask about release under bond (19 CFR 12.123(b)). A free-time extension is a long shot when the paperwork is ours",
      "Document gate was amber on 20 Dec and nobody cleared it"
     ]
    },
@@ -50517,6 +50537,7 @@
     "bl": "NSOL263146154",
     "clocks": {
      "burnPerDay": 440.0,
+     "carrierCharged": 2,
      "carrierFreeDay": 4,
      "carrierFreeDays": 2,
      "carrierLfd": "2026-12-26",
@@ -50529,7 +50550,7 @@
      },
      "terminalLfd": "2026-12-31"
     },
-    "escalation": "L2",
+    "escalation": "L3",
     "folded": [],
     "kind": "past_lfd",
     "members": [],
@@ -50538,7 +50559,7 @@
     "pastSla": true,
     "perDay": 440.0,
     "rank": 7,
-    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 4,
     "stake": 440.0,
     "stakeKind": "lost",
@@ -50556,6 +50577,7 @@
     "bl": "ACLU269280753",
     "clocks": {
      "burnPerDay": 300.0,
+     "carrierCharged": 0,
      "carrierFreeDay": 4,
      "carrierFreeDays": 4,
      "carrierLfd": "2026-12-28",
@@ -50568,7 +50590,7 @@
      },
      "terminalLfd": "2027-01-03"
     },
-    "escalation": "L1",
+    "escalation": "L3",
     "folded": [],
     "kind": "lfd_soon",
     "members": [],
@@ -50577,17 +50599,17 @@
     "pastSla": true,
     "perDay": 300.0,
     "rank": 8,
-    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 4,
     "stake": 300.0,
     "stakeKind": "exposure",
     "subject": "bl:ACLU269280753",
     "tier": 3,
-    "title": "Carrier free time ends today, no dray booked: BL ACLU269280753",
+    "title": "Dray booked 29 Dec 08:41, a day after the 28 Dec LFD: pull it to today or pay $300",
     "why": [
-     "1 container, carrier LFD 28 Dec",
-     "$300.00/day once LFD passes",
-     "Book a hazmat dray appointment before LFD"
+     "1 container on BL ACLU269280753, carrier LFD 28 Dec; dray appointment 29 Dec 08:41",
+     "$300.00/day once LFD passes; $300 by the appointment",
+     "Move the hazmat dray appointment to on or before the LFD"
     ]
    },
    {
@@ -50604,7 +50626,7 @@
     "pastSla": true,
     "perDay": 210,
     "rank": 9,
-    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 8,
     "stake": 210,
     "stakeKind": "exposure",
@@ -50630,7 +50652,7 @@
     "pastSla": true,
     "perDay": 210,
     "rank": 10,
-    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 8,
     "stake": 210,
     "stakeKind": "exposure",
@@ -50643,9 +50665,34 @@
     ]
    },
    {
+    "ageHours": 25.0,
+    "also": [],
+    "escalation": "L1",
+    "folded": [],
+    "kind": "appt",
+    "leg": "TL-3214",
+    "members": [],
+    "openedAt": "2026-12-27T11:00",
+    "order": "SO-10196",
+    "overSlaHours": 1.0,
+    "pastSla": true,
+    "rank": 11,
+    "rankWhy": "Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
+    "slaHours": 24,
+    "stake": 0.0,
+    "stakeKind": "none",
+    "subject": "order:SO-10196",
+    "tier": 3,
+    "title": "Appointment not confirmed, 23h left: TL-3214 to Channelview Adhesives",
+    "why": [
+     "Appointment 29 Dec 11:00, not confirmed 48h ahead",
+     "Due inside 24h and not confirmed: tier 3 until the customer confirms"
+    ]
+   },
+   {
     "ageHours": 290.67,
     "also": [],
-    "escalation": "L2",
+    "escalation": "L3",
     "flag": "cause:V08:dray_late",
     "folded": [],
     "kind": "flag",
@@ -50653,8 +50700,8 @@
     "openedAt": "2026-12-16T09:20",
     "overSlaHours": 266.67,
     "pastSla": true,
-    "rank": 11,
-    "rankWhy": "A pattern with no open order on it counts as other $. Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rank": 12,
+    "rankWhy": "A pattern with no open order on it counts as other $. Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 24,
     "stake": 1480,
     "stakeKind": "lost",
@@ -50669,7 +50716,7 @@
    {
     "ageHours": 23.45,
     "also": [],
-    "escalation": "L2",
+    "escalation": null,
     "flag": "cause:C02:dock_wait",
     "folded": [],
     "kind": "flag",
@@ -50677,8 +50724,8 @@
     "openedAt": "2026-12-27T12:33",
     "overSlaHours": -0.55,
     "pastSla": false,
-    "rank": 12,
-    "rankWhy": "A pattern with no open order on it counts as other $. Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day, then other $. Sorted by $ a day, then by $",
+    "rank": 13,
+    "rankWhy": "A pattern with no open order on it counts as other $. Tier 3, money clock: charges already running (past the carrier LFD, empties past free time) first, then free time ending within a day and delivery appointments due inside 24h and not confirmed, then other $. Sorted by $ a day, then by $ Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 24,
     "stake": 375.0,
     "stakeKind": "lost",
@@ -50693,7 +50740,7 @@
    {
     "ageHours": 1625.22,
     "also": [],
-    "escalation": "L1",
+    "escalation": "L3",
     "folded": [],
     "keptSlot": true,
     "kind": "pod",
@@ -50703,8 +50750,8 @@
     "order": "SO-10041",
     "overSlaHours": 1601.22,
     "pastSla": true,
-    "rank": 13,
-    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and before the rest of tier 4. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 14,
+    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and always in the top list. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 24,
     "stake": 0.0,
     "stakeKind": "none",
@@ -50718,7 +50765,7 @@
    {
     "ageHours": 1098.92,
     "also": [],
-    "escalation": "L1",
+    "escalation": "L3",
     "folded": [],
     "keptSlot": true,
     "kind": "pod",
@@ -50728,8 +50775,8 @@
     "order": "SO-10079",
     "overSlaHours": 1074.92,
     "pastSla": true,
-    "rank": 14,
-    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and before the rest of tier 4. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 15,
+    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and always in the top list. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 24,
     "stake": 0.0,
     "stakeKind": "none",
@@ -50743,7 +50790,7 @@
    {
     "ageHours": 284.45,
     "also": [],
-    "escalation": "L1",
+    "escalation": "L3",
     "folded": [],
     "keptSlot": true,
     "kind": "pod",
@@ -50753,8 +50800,8 @@
     "order": "SO-10166",
     "overSlaHours": 260.45,
     "pastSla": true,
-    "rank": 15,
-    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and before the rest of tier 4. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 16,
+    "rankWhy": "Kept slot: one of up to 3 oldest rows past SLA, placed after tier 3 and always in the top list. Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 24,
     "stake": 0.0,
     "stakeKind": "none",
@@ -50769,15 +50816,15 @@
     "ageHours": 208.0,
     "also": [],
     "bl": "PCLU264655019",
-    "escalation": "L1",
+    "escalation": "L3",
     "folded": [],
     "kind": "isf_late",
     "members": [],
     "openedAt": "2026-12-19T20:00",
     "overSlaHours": 204.0,
     "pastSla": true,
-    "rank": 16,
-    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 17,
+    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 4,
     "stake": 5000,
     "stakeKind": "exposure",
@@ -50793,7 +50840,7 @@
    {
     "ageHours": 169.0,
     "also": [],
-    "escalation": "L1",
+    "escalation": "L2",
     "folded": [],
     "invoice": "INV-70289",
     "kind": "invoice",
@@ -50801,8 +50848,8 @@
     "openedAt": "2026-12-21T11:00",
     "overSlaHours": 97.0,
     "pastSla": true,
-    "rank": 17,
-    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 18,
+    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 72,
     "stake": 181.59,
     "stakeKind": "lost",
@@ -50817,7 +50864,7 @@
    {
     "ageHours": 145.0,
     "also": [],
-    "escalation": "L1",
+    "escalation": "L2",
     "folded": [],
     "invoice": "INV-70294",
     "kind": "invoice",
@@ -50825,8 +50872,8 @@
     "openedAt": "2026-12-22T11:00",
     "overSlaHours": 73.0,
     "pastSla": true,
-    "rank": 18,
-    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 19,
+    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 72,
     "stake": 387,
     "stakeKind": "lost",
@@ -50842,7 +50889,7 @@
    {
     "ageHours": 25.0,
     "also": [],
-    "escalation": "L1",
+    "escalation": null,
     "folded": [],
     "invoice": "INV-70317",
     "kind": "invoice",
@@ -50850,8 +50897,8 @@
     "openedAt": "2026-12-27T11:00",
     "overSlaHours": -47.0,
     "pastSla": false,
-    "rank": 19,
-    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
+    "rank": 20,
+    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first Escalation: L1 once past SLA, L2 past 2x SLA, L3 past 5x SLA",
     "slaHours": 72,
     "stake": 17.38,
     "stakeKind": "lost",
@@ -50861,30 +50908,6 @@
     "why": [
      "Variance 3.6% ($17.38) vs quote $484.00",
      "fuel_adj: Not on the rate card, $17.38"
-    ]
-   },
-   {
-    "ageHours": 25.0,
-    "also": [],
-    "escalation": "L1",
-    "folded": [],
-    "kind": "appt",
-    "leg": "TL-3214",
-    "members": [],
-    "openedAt": "2026-12-27T11:00",
-    "order": "SO-10196",
-    "overSlaHours": 1.0,
-    "pastSla": true,
-    "rank": 20,
-    "rankWhy": "Tier 4, hygiene: POD missing, appointment not confirmed 48h ahead, invoice to dispute, truck tender alert, ISF already filed late. Sorted oldest first",
-    "slaHours": 24,
-    "stake": 0.0,
-    "stakeKind": "none",
-    "subject": "order:SO-10196",
-    "tier": 4,
-    "title": "Appointment not confirmed: TL-3214 to Channelview Adhesives",
-    "why": [
-     "Appointment 29 Dec 11:00, not confirmed 48h ahead"
     ]
    }
   ],
@@ -50905,8 +50928,12 @@
    "bl:ACLU269280753",
    "bl:NSOL263148523",
    "bl:NSOL267812742",
+   "order:SO-10196",
    "flag:cause:V08:dray_late",
-   "flag:cause:C02:dock_wait"
+   "flag:cause:C02:dock_wait",
+   "order:SO-10041",
+   "order:SO-10079",
+   "order:SO-10166"
   ]
  }
 }

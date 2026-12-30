@@ -73,6 +73,7 @@ SITE = {s[0]: s for s in SITES}
 NODES = {'HOU': ('Ship Channel plants', ['P01', 'P02', 'P03', 'P04']), 'MID': ('Midland', ['P05', 'P06']), 'CHI': ('Chicago', ['P07', 'P08']),
          'BTR': ('Baton Rouge', ['P09', 'P10']), 'STK': ('Stockton', ['P11']), 'CLE': ('Cleveland', ['P12', 'P13']),
          'NJ': ('New Jersey', ['P14']), 'ATL': ('Dalton', ['P15'])}
+NODE_CODE = {'HOU': 'PLT', 'ATL': 'DLT'}   # map chip codes: the Houston plants share HOU with the port; ATL is the Dalton node
 
 CUSTOMERS = [  # id, name, node, site, priority, dock open, dock close, contact
     ('C01', 'Bayport Water Solutions', 'HOU', 'P01', 'A', '07:00', '15:00', 'Dana Whitfield'),
@@ -693,7 +694,7 @@ for i, x in enumerate(sorted(invoices, key=lambda x: (x['issued_at'], x['kind'],
 for i, x in enumerate(sorted(docs, key=lambda x: (x['bl'], DOC_TYPES.index(x['type']))), 1): x['id'] = f'DOC-{i:04d}'
 
 # ---------------------------------------------------------------- milestones (derived, no draws)
-STEPS = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'empty_returned', 'delivered', 'pod']
+STEPS = ['booked', 'cargo_ready', 'gate_in', 'sailed', 'discharged', 'released', 'gate_out', 'at_3pl', 'devanned', 'delivered', 'pod', 'empty_returned']
 milestones = []
 legs_by_cont = {}
 for l in legs:
@@ -708,12 +709,14 @@ for c in conts:
         acts['pod'] = dt.datetime.fromisoformat(max(pd)) if ls and all(pd) else None
     else:
         acts['delivered'] = acts.get('devanned'); acts['pod'] = acts.get('devanned')
-    # an actual cannot exist when an earlier step has none
+    # an actual cannot exist when an earlier container step has none. Delivered and POD come from the truck legs and neither
+    # gate nor close the container track: an empty can be back before the plant delivery, and the empty still closes the shipment.
     seen_gap = False
     for s in STEPS:
         a = acts.get(s)
-        if a is None: seen_gap = True
-        elif seen_gap and s not in ('delivered', 'pod'): a = None
+        if s in ('delivered', 'pod'): pass
+        elif a is None: seen_gap = True
+        elif seen_gap: a = None
         milestones.append(dict(container=c['id'], step=s, seq=STEPS.index(s) + 1, planned=iso(pl[s]), actual=iso(a)))
 
 # ---------------------------------------------------------------- messages (phase 1 draws resume here, story messages last)
@@ -913,7 +916,7 @@ db = {
              'BL, container, vessel and number is invented. Not Mstack data.'},
     'sites': [dict(id=s[0], kind=s[1], name=s[2], city=s[3], region=s[4], code=s[5], lat=s[6], lng=s[7], vendor=s[8],
                    stock=STOCK.get(s[0], [])) for s in SITES],
-    'nodes': [dict(id=k, name=v[0], sites=v[1]) for k, v in NODES.items()],
+    'nodes': [dict(id=k, name=v[0], sites=v[1], code=NODE_CODE.get(k, k)) for k, v in NODES.items()],
     'customers': [dict(id=c[0], name=c[1], node=c[2], site=c[3], priority=c[4], dock_open=c[5], dock_close=c[6], contact=c[7]) for c in CUSTOMERS],
     'lanes': [dict(id=l[0], name=lane_name(l[0]), origin=l[1], port=l[2], node=l[3], devan_site=l[4], products=l[5], status=l[8],
                    launch=LAUNCH.get(l[0])) for l in LANES],
