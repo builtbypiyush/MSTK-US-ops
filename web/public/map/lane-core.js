@@ -167,16 +167,19 @@
       const dots = all.map(({ c }) => [c.x - 6, c.y - 6, c.x + 6, c.y + 6]);
       const hit = (b, skip) => { for (let i = 0; i < dots.length; i++) if (i !== skip && b[0] < dots[i][2] && b[2] > dots[i][0] && b[1] < dots[i][3] && b[3] > dots[i][1]) return true;
         for (const q of boxes) if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) return true; return false; };
-      all.forEach(({ o, c }, i) => {
+      // points marked `must` (an end point a row names) are placed first, further out if they must, so they never give way
+      const order = all.map((_, i) => i).sort((a, b) => Number(!!all[b].o.p.must) - Number(!!all[a].o.p.must));
+      order.forEach(i => { const { o, c } = all[i];
         const el2 = o.m.getElement(); if (!el2) return; const chip = el2.querySelector('.lm-chip'); if (!chip) return;
-        const w = chip.offsetWidth || 40, h = chip.offsetHeight || 20, g = 7;
+        const w = chip.offsetWidth || 40, h = chip.offsetHeight || 20;
         let put = null;
-        for (const [sx, sy] of SPOTS) {
+        for (const g of o.p.must ? [7, 20, 34] : [7]) { for (const [sx, sy] of SPOTS) {
           const x = sx > 0 ? g : sx < 0 ? -g - w : -w / 2, y = sy > 0 ? g : sy < 0 ? -g - h : -h / 2;
           const b = [c.x + x - 2, c.y + y - 2, c.x + x + w + 2, c.y + y + h + 2];
           if (b[0] < 2 || b[1] < 2 || b[2] > s.x - 2 || b[3] > s.y - 18) continue;
           if (hit(b, i)) continue; put = [x, y, b]; break;
-        }
+        } if (put) break; }
+        if (!put && o.p.must) { const x = 20, y = 14, b = [c.x + x - 2, c.y + y - 2, c.x + x + w + 2, c.y + y + h + 2]; put = [x, y, b]; }   // last resort: overlap rather than vanish
         if (put) { chip.style.transform = `translate(${put[0]}px,${put[1]}px)`; chip.classList.remove('off'); boxes.push(put[2]); }
         else chip.classList.add('off');
       });

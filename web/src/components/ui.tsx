@@ -15,9 +15,9 @@ export function Chip({ tone = 'none', children, plain }: { tone?: Tone; children
   return <span className={`chip ${tone !== 'none' ? 't-' + tone : ''} ${plain ? 'plain' : ''}`}>{children}</span>;
 }
 export function BandChip({ band, score }: { band: string | null; score: number | null }) {
-  if (band == null) return <Chip>Not enough data</Chip>;
+  if (band == null) return <Chip>no score yet</Chip>;
   const t = toneOf('band', band);
-  return <Chip tone={t}>{BAND_WORD[t]}, {score}</Chip>;
+  return <Chip tone={t}>{BAND_WORD[t]}, {score}/100</Chip>;
 }
 // (i) text shows dates as people say them: 2026-12-24 -> 24 Dec, 2026-12-26T09:00 -> 26 Dec 09:00 (display only; engine strings stay ISO)
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -27,7 +27,7 @@ const hd = (x: ReactNode) => (typeof x === 'string' ? humanDates(x) : x);
 // (i) disclosure: what a number means, the formula, the inputs and the arithmetic with this row's values
 export function Explain({ title, formula, inputs, math, children }: { title: string; formula?: string; inputs?: [ReactNode, ReactNode][]; math?: string; children?: ReactNode }) {
   return <details className="ex"><summary aria-label={`How ${title} is worked out`}>i</summary>
-    <div className="pop"><b>{title}</b>{children ? <div>{hd(children)}</div> : null}{formula ? <code>{humanDates(formula)}</code> : null}
+    <div className="pop"><b>{title}</b>{children ? <div>{hd(children)}</div> : null}{formula ? <code>{humanDates(formula.replace(/First-tender acceptance/g, 'First carrier accepted'))}</code> : null}
       {inputs?.length ? <dl className="kv">{inputs.map(([a, b], i) => <div key={i} style={{ display: 'contents' }}><dt>{hd(a)}</dt><dd>{hd(b)}</dd></div>)}</dl> : null}
       {math ? <code className="math">{humanDates(math)}</code> : null}</div></details>;
 }

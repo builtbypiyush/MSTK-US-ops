@@ -1,27 +1,44 @@
 import './globals.css';
 import 'leaflet/dist/leaflet.css';
 import type { Metadata } from 'next';
-import Nav from '@/components/Nav';
+import Nav, { type NavGroup } from '@/components/Nav';
 import { getDb } from '@/lib/store';
 import { fmtDate } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Mstack US shipment ops', description: 'Operating cockpit for the US shift of a specialty-chemicals importer: lanes, containers, free time, documents, customs, trucks, freight audit and root causes. Demo data.' };
+export const metadata: Metadata = { title: 'Mstack US shipment ops', description: 'One desk for every US shipment, port to plant: lanes, containers, free time, documents, customs, trucks, freight audit and root causes. Demo data.' };
 
-// Module screens first, then the screens that close the loop (after the divider)
-const ITEMS: [string, string, (number | string)?][] = [
-  ['/lanes', 'Lanes'], ['/shipments', 'Shipments'], ['/today', 'Today'], ['/free-time', 'Free time'], ['/documents', 'Documents'], ['/customs', 'Customs'],
-  ['/trucks', 'Trucks'], ['/freight-audit', 'Freight audit'], ['/rca', 'RCA'],
-  ['/patterns', 'Patterns'], ['/issues', 'Issues'], ['/outbox', 'Outbox'], ['/readiness', 'Readiness'], ['/how-it-works', 'How it works'],
+// Overview | Today | Flow | Clocks | Money | More
+const GROUPS: NavGroup[] = [
+  { label: 'Overview', items: [{ href: '/', label: 'Overview', icon: 'overview' }] },
+  { label: 'Today', items: [{ href: '/today', label: 'Today', icon: 'today', hint: 'What to do first' }] },
+  { label: 'Flow', items: [
+    { href: '/lanes', label: 'Lanes', icon: 'lanes', hint: 'Every lane on the map' },
+    { href: '/shipments', label: 'Shipments', icon: 'shipments', hint: 'Every box, step by step' },
+  ] },
+  { label: 'Clocks', items: [
+    { href: '/free-time', label: 'Free time', icon: 'free-time', hint: 'Port and carrier days left' },
+    { href: '/documents', label: 'Documents', icon: 'documents', hint: 'Papers clean before arrival' },
+    { href: '/customs', label: 'Customs', icon: 'customs', hint: 'Holds and exams' },
+    { href: '/trucks', label: 'Trucks', icon: 'trucks', hint: 'Tenders, pickups, PODs' },
+  ] },
+  { label: 'Money', items: [
+    { href: '/freight-audit', label: 'Freight audit', icon: 'freight-audit', hint: 'Invoices against quote' },
+    { href: '/rca', label: 'Why late', icon: 'rca', hint: 'The leg and the fault behind each late order' },
+  ] },
+  { label: 'More', items: [
+    { href: '/patterns', label: 'Patterns', icon: 'patterns' }, { href: '/issues', label: 'Issues', icon: 'issues' },
+    { href: '/outbox', label: 'Outbox', icon: 'outbox' }, { href: '/readiness', label: 'Readiness', icon: 'readiness' },
+    { href: '/how-it-works', label: 'How it works', icon: 'how-it-works' }, { href: '/settings', label: 'Settings', icon: 'settings' },
+  ] },
 ];
 
 export default async function Root({ children }: { children: React.ReactNode }) {
   const db = await getDb();
   return <html lang="en"><body>
     <header className="top">
-      <a className="brand" href="/lanes">Mstack US <span>shipment ops</span></a>
-      <Nav items={ITEMS} gapAt={9} />
-      <a className="gear" href="/settings" aria-label="Settings">Settings</a>
+      <a className="brand" href="/">Mstack US <span>shipment ops</span></a>
+      <Nav groups={GROUPS} />
     </header>
     <main className="main">{children}</main>
     <footer className="foot byline"><span>Built by <b>Piyush Verma</b></span>

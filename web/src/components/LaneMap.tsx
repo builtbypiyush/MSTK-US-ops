@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 export type MapTone = 'good' | 'warn' | 'bad' | 'muted';
 export type LatLng = [lat: number, lng: number];
 /** A port, 3PL or plant. label = chip text (short code); name = full name in the hover tip; caption shows the name under the chip. */
-export type MapPoint = { id: string; lat: number; lng: number; label: string; tone: MapTone; href: string; name?: string; caption?: boolean };
+export type MapPoint = { id: string; lat: number; lng: number; label: string; tone: MapTone; href: string; name?: string; caption?: boolean; must?: boolean };
+/** must: the chip always shows (placed first, further out if needed); other chips give way */
 /** A lane. via = optional waypoints the curve passes through (e.g. a strait or canal); dashed for planned or idle lanes. */
 export type MapLine = { from: LatLng; to: LatLng; tone: MapTone; weight?: number; label?: string; href?: string; via?: LatLng[]; dashed?: boolean };
 export type MapView = 'world' | 'us';

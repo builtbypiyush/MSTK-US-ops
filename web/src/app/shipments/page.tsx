@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { PageHeader, Card, Chip } from '@/components/ui';
+import { Page, Section, HowItWorks, Line, Term } from '@/components/Kit';
 import { I, STEPS, STEP_LABEL, laneShort } from '@/components/Cockpit';
 import { getDb } from '@/lib/store';
 import { getEngine, fmtDate, type View } from '@/lib/selectors';
@@ -41,45 +41,53 @@ export default async function Shipments({ searchParams }: { searchParams: Promis
   const col = (s: string) => cards.filter(c => c.step === s).sort((a, b) => Number(b.stuck) - Number(a.stuck) || (b.over ?? 0) - (a.over ?? 0) || (b.daysInStep ?? 0) - (a.daysInStep ?? 0) || a.container.localeCompare(b.container));
   const cols = STEPS.map(s => ({ s, cs: col(s), limit: v.C.lifecycle.stepLimits[s as keyof typeof v.C.lifecycle.stepLimits] }));
   const stuck = cards.filter(c => c.stuck).sort((a, b) => (b.over ?? 0) - (a.over ?? 0) || a.container.localeCompare(b.container));
-  const w = stuck[0], closed = cards.filter(c => c.step === 'pod').length, live = cards.length - closed;
-  const head = w ? `${stuck.length} container${stuck.length > 1 ? 's are' : ' is'} past the step limit, worst ${w.container}: ${w.daysInStep} days ${inStep(w)} against a ${w.limit}-day ${w.step === 'sailed' ? 'standard' : 'limit'}, ${laneShort(v, w.lane)}.`
-    : `All ${live} open containers are inside their step limits.`;
+  const w = stuck[0], closed = cards.filter(c => c.step === 'pod' || c.step === 'empty_returned').length, live = cards.length - closed;
+  const title = w ? `${stuck.length} ${stuck.length === 1 ? 'box' : 'boxes'} past the step limit, worst ${w.over} ${w.over === 1 ? 'day' : 'days'} over.` : `All ${live} open boxes inside their step limits.`;
   // stuck containers grouped by BL (one hold or one vessel usually explains all of them)
   const groups = [...new Set(stuck.map(c => c.bl))].map(b => ({ bl: b, cs: stuck.filter(c => c.bl === b) }));
   const limitText = (l: unknown) => (typeof l === 'number' ? `≤${l}d` : l === 'ocean' ? 'lane std' : l === 'drayTransit' ? 'transit' : l === 'linehaul' ? 'linehaul' : '');
-  return <div className="sb-wide">
-    <PageHeader eyebrow={`Shipments · data to ${fmtDate(v.asOf)}`} title={head}
-      sub={<>{live} containers in flight, {closed} closed with POD in. A card turns red when it sits in a step longer than the day limit for the next step; the number is days over.</>} />
-
-    <div className="desk">
-      <div className="sb-board" role="list" aria-label="Shipment board, one column per step" style={{ gridTemplateColumns: cols.map(c => (c.cs.length ? 'minmax(0,1fr)' : 'minmax(0,.45fr)')).join(' ') }}>
-        {cols.map(({ s, cs }, i) => { const n = cs.filter(c => c.stuck).length;
-          return <section key={s} className={`sb-col ${cs.length ? '' : 'empty'}`} role="listitem">
-            <h3><span className="code">{i + 1}</span>{STEP_LABEL[s]}<small><b className={n ? 'tx-bad' : ''}>{cs.length}</b>{n ? <span className="tx-bad"> · {n} stuck</span> : null}</small>
-              <small className="muted">{i + 1 < STEPS.length ? `next ${limitText(v.C.lifecycle.stepLimits[STEPS[i + 1] as keyof typeof v.C.lifecycle.stepLimits])}` : 'closed'}</small></h3>
-            <Cards cs={cs} />
-          </section>; })}
+  const L = v.C.lifecycle.stepLimits as Record<string, unknown>;
+  return <Page className="sb-wide" icon="shipments" eyebrow="Shipments" meta={`data to ${fmtDate(v.asOf)}`} title={title}
+    sub={<>Every box by step, origin to <Term k="POD" />. Red cards sit past the limit.</>}
+    nums={[
+      { label: 'In flight', value: live, sub: 'booked to devanned' },
+      { label: 'Past the limit', value: stuck.length, tone: stuck.length ? 'bad' : 'good', sub: `on ${groups.length} ${groups.length === 1 ? 'BL' : 'BLs'}` },
+      { label: 'Worst', value: w ? `+${w.over}d` : 'none', tone: w ? 'bad' : 'good', sub: w ? `${w.container}, ${inStep(w)}` : undefined, help: w ? <I title="Stuck rule" info={boardInfo(w, v)} /> : undefined },
+      { label: 'Through the 3PL', value: closed, sub: 'empty back or POD in' },
+    ]}>
+    <Section open title="Board" count={`${cols.filter(c => c.cs.length).length} of ${STEPS.length} steps in use`} hint="tap a card to open the box">
+      <div className="desk">
+        <div className="sb-board" role="list" aria-label="Shipment board, one column per step" style={{ gridTemplateColumns: cols.map(c => (c.cs.length ? 'minmax(0,1fr)' : 'minmax(0,.45fr)')).join(' ') }}>
+          {cols.map(({ s, cs }, i) => { const n = cs.filter(c => c.stuck).length;
+            return <section key={s} className={`sb-col ${cs.length ? '' : 'empty'}`} role="listitem">
+              <h3><span className="code">{i + 1}</span>{STEP_LABEL[s]}<small><b className={n ? 'tx-bad' : ''}>{cs.length}</b>{n ? <span className="tx-bad"> · {n} stuck</span> : null}</small>
+                <small className="muted">{i + 1 < STEPS.length ? `next ${limitText(L[STEPS[i + 1]])}` : 'closed'}</small></h3>
+              <Cards cs={cs} />
+            </section>; })}
+        </div>
       </div>
-    </div>
+      <div className="mob">
+        {cols.filter(c => c.cs.length).map(({ s, cs }) => { const n = cs.filter(c => c.stuck).length, i = STEPS.indexOf(s);
+          return <Line key={s} id={`step-${s}`} open={n > 0} tone={n ? 'bad' : 'good'} code={i + 1} title={STEP_LABEL[s]}
+            k={cs.length} ksub={n ? `${n} stuck` : 'boxes'}><Cards cs={cs} /></Line>; })}
+      </div>
+    </Section>
 
-    <div className="mob">
-      {cols.map(({ s, cs }, i) => { const n = cs.filter(c => c.stuck).length;
-        return <details key={s} className="item" open={n > 0}>
-          <summary><i className={`dot ${n ? 'bad' : cs.length ? 'good' : 'none'}`} /><span><span className="code">{i + 1}</span><b>{STEP_LABEL[s]}</b></span>
-            <span className="k">{cs.length}{n ? <small className="tx-bad">{n} stuck</small> : null}</span></summary>
-          <div className="body"><Cards cs={cs} /></div>
-        </details>; })}
-    </div>
+    <Section title="Past the limit" count={stuck.length ? `${stuck.length} boxes on ${groups.length} ${groups.length === 1 ? 'BL' : 'BLs'}` : 'none'} hint="grouped by BL">
+      {groups.length ? groups.map(g => { const c = g.cs[0], b = bl.get(g.bl)!;
+        return <Line key={g.bl} id={`bl-${g.bl}`} tone="bad" code={<Term k="BL" plain>BL</Term>} title={`${g.bl}: ${g.cs.length} ${g.cs.length === 1 ? 'box' : 'boxes'} ${c.daysInStep} days ${inStep(c)}`}
+          k={<span className="tx-bad">+{c.over}d</span>} ksub="over">
+          <p className="muted">{laneShort(v, b.lane)}</p>
+          <div className="kt-p">Limit {c.limit} days before {STEP_LABEL[c.next!]?.toLowerCase()}. <I title="Stuck rule" info={boardInfo(c, v)} /></div>
+          <p className="la-ids">{g.cs.map((x, j) => <span key={x.container}>{j ? ', ' : ''}<Link href={`/shipments/${x.container}`} prefetch={false}>{x.container}</Link></span>)}</p>
+          <div className="kt-links"><Link className="more" href={`/shipments/${g.bl}`} prefetch={false}>Open BL {g.bl}</Link></div>
+        </Line>; }) : <p className="muted">Nothing is past its step limit.</p>}
+    </Section>
 
-    <Card title="Stuck now" sub={stuck.length ? `${stuck.length} containers on ${groups.length} BL${groups.length > 1 ? 's' : ''}` : 'none'}>
-      {groups.length ? <ul className="sb-stuck">{groups.map(g => { const c = g.cs[0], b = bl.get(g.bl)!;
-        return <li key={g.bl}>
-          <div><Link href={`/shipments/${g.bl}`} prefetch={false}><b>BL {g.bl}</b></Link> <span className="muted">· {laneShort(v, b.lane)}</span>
-            <div className="why" style={{ margin: '2px 0 0' }}>{g.cs.length} container{g.cs.length > 1 ? 's' : ''} {c.daysInStep} days {inStep(c)}, limit {c.limit} days before {STEP_LABEL[c.next!]?.toLowerCase()}. <I title="Stuck rule" info={boardInfo(c, v)} /></div>
-            <div className="muted sb-ids">{g.cs.map(x => x.container).join(', ')}</div></div>
-          <Chip tone="bad">{c.over}d over</Chip>
-        </li>; })}</ul> : <p className="read">Nothing is past its step limit.</p>}
-    </Card>
-    <p className="read muted">Demo data. Step limits are in Settings; the ocean limit is each lane's standard transit.</p>
-  </div>;
+    <HowItWorks>
+      <p><b>Steps.</b> 12 steps from booking to <Term k="POD" />. A box sits in the last step with an actual date.</p>
+      <p><b>Past the limit.</b> A card turns red when the box has spent longer in its step than the day limit for the next step. The number on a card is days in the step, or days over the limit when red.</p>
+      <p><b>Limits.</b> Column heads show the limit for the next step. The ocean limit is each lane&rsquo;s standard transit; dray and linehaul use the lane&rsquo;s transit days. All limits are in Settings. Demo data.</p>
+    </HowItWorks>
+  </Page>;
 }

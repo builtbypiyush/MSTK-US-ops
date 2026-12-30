@@ -46,7 +46,7 @@ export function digest(db: Db) {
   const open = v.issues.filter(i => i.status === 'open'), breached = open.filter(i => i.breached);
   const lines = [
     `US shift handover, ${fmtDate(v.now, true)} ${v.now.slice(11, 16)} Central.`,
-    `${t.exceptions} exceptions, ${usd(t.usdAtRisk)} at risk (tiers 1 and 2), ${t.pastLfd} ${t.pastLfd === 1 ? "container" : "containers"} past carrier LFD, on-time ${t.otd28 == null ? 'n/a' : (t.otd28 * 100).toFixed(1) + '%'} over ${v.C.windowDays} days.`,
+    `${t.exceptions} exceptions, ${usd(t.usdAtRisk)} at risk (holds and late orders), ${t.pastLfd} ${t.pastLfd === 1 ? "container" : "containers"} past carrier LFD, on-time ${t.otd28 == null ? 'n/a' : (t.otd28 * 100).toFixed(1) + '%'} over ${v.C.windowDays} days.`,
     '', 'Top of the queue:',
     ...top.slice(0, 8).map((r, i) => `${i + 1}. [T${r.tier}] ${r.title} (${r.stake ? usd(r.stake) + ' ' + r.stakeKind.replace('_', ' ') : 'no $'})`),
     '', 'Systemic flags:',

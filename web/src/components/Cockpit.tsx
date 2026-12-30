@@ -59,7 +59,31 @@ export function slaText(r: { ageHours: number | null; slaHours: number; overSlaH
 // ---------------------------------------------------------------- Today rows
 /** 'free day 3 of 4', or past it: 'day 4, 2 past free time' */
 export const freeDayText = (k: { carrierFreeDay: number; carrierFreeDays: number }) => (k.carrierFreeDay > k.carrierFreeDays ? `day ${k.carrierFreeDay}, ${k.carrierFreeDay - k.carrierFreeDays} past free time` : `free day ${k.carrierFreeDay} of ${k.carrierFreeDays}`);
-export const TIER: Record<number, string> = { 1: 'Cargo stopped by compliance', 2: 'Promise at risk', 3: 'Money clock', 4: 'Hygiene' };
+export const TIER: Record<number, string> = { 1: 'Hold', 2: 'Late order', 3: 'Cost clock', 4: 'Paperwork' };
+/** '1 hold · 5 late orders · 7 cost clocks · 7 paperwork' */
+export const tierWords = (counts: [number, number][]) => counts.map(([t, n]) => `${n} ${t === 4 ? 'paperwork' : TIER[t].toLowerCase() + (n === 1 ? '' : 's')}`).join(' · ');
+
+// ---------------------------------------------------------------- customs holds, one wording everywhere
+/** The fact that matters on a hold, first. TSCA: the 48h limit (past tense once it has passed). Full = with the action (Customs only). */
+export function holdLead(v: View, h: { type: string; ageHours: number | null; bl: string }, full = false) {
+  if (h.type !== 'tsca') return null;
+  const L = v.C.holds.tscaLimitHours, age = h.ageHours ?? 0, left = Math.round(L - age);
+  const fact = left < 0 ? `${L}h limit passed ${-left}h ago. CBP can now send the cargo to EPA (the Administrator) under 19 CFR 12.122(d).`
+    : left === 0 ? `${L}h limit reached. CBP can now send the cargo to EPA (the Administrator) under 19 CFR 12.122(d).`
+    : `${left}h left on the ${L}h limit. After it, CBP can send the cargo to EPA (the Administrator) under 19 CFR 12.122(d).`;
+  return full ? `${fact} Broker refiles the TSCA cert today and asks for release under bond.` : fact;
+}
+/** short line for pages other than Customs: the 48h fact, no action paragraph */
+export function holdShort(v: View, h: { type: string; ageHours: number | null; bl: string }) {
+  if (h.type !== 'tsca') return null;
+  const L = v.C.holds.tscaLimitHours, left = Math.round(L - (h.ageHours ?? 0));
+  return left <= 0 ? `${L}h limit passed${left < 0 ? ` ${-left}h ago` : ''}; CBP can now send the cargo to EPA.` : `${left}h left on the ${L}h limit before CBP can send the cargo to EPA.`;
+}
+/** 'HOU→MID': a lane as its US port and demand node chip codes, never its id */
+export function laneCode(v: View, id: string | null | undefined) {
+  const l = id ? v.db.lanes.find(x => x.id === id) : null; if (!l) return '';
+  return `${v.sites[l.port]?.short ?? l.port}→${v.sites[l.node]?.short ?? l.node}`;
+}
 /** what a folded row was, in words: 'Also: Carrier free time ends tomorrow, no dray booked'; a pattern lists the orders it folded in */
 export function alsoText(v: View, r: Pick<TodayRow, 'members' | 'folded' | 'subject'>) {
   if (r.members?.length) {

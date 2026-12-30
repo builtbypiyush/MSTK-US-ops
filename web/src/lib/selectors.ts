@@ -56,8 +56,18 @@ export function rowHref(r: TodayRow) {
   if (k === 'flag') return `/patterns#${encodeURIComponent(id)}`;
   if (k === 'inv') return `/freight-audit#${id}`;
   if (k === 'order') return r.kind === 'promise_risk' ? `/shipments?order=${id}` : `/trucks#${r.leg ?? id}`;
-  if (r.kind === 'hold' || r.kind === 'isf_late' || r.kind === 'doc_gap') return r.kind === 'doc_gap' ? `/documents#${id}` : `/customs#${id}`;
+  if (r.kind === 'hold' || r.kind === 'isf_late' || r.kind === 'doc_gap') return r.kind === 'doc_gap' ? `/documents#${id}` : r.kind === 'isf_late' ? `/documents#isf-${id}` : `/customs#${id}`;
   return `/free-time#${id}`;
+}
+
+/** BLs short on papers now, one list for Overview and Documents: gate failed and still fixable first (newest gate first),
+ *  then BLs on the water that fail a paper now (soonest gate first). */
+export function docsShort(v: View) {
+  const rows = v.db.bills.map(b => ({ b, g: v.bills[b.id].gate }));
+  const missed = rows.filter(r => r.g.atGate && r.g.atGate.status !== 'green' && r.g.fixableGaps.length).sort((a, b) => (a.g.gateDate > b.g.gateDate ? -1 : 1));
+  const seen = new Set(missed.map(r => r.b.id));
+  const water = rows.filter(r => !r.b.ata && r.g.now.status !== 'green' && !seen.has(r.b.id)).sort((a, b) => (a.g.gateDate < b.g.gateDate ? -1 : 1));
+  return [...missed, ...water];
 }
 
 // ---------------------------------------------------------------- formatting (display only; the engine's own text is in its info fields)

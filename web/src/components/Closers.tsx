@@ -2,9 +2,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Explain } from '@/components/ui';
+import { Term } from '@/components/Kit';
 import { makeCtx, ms, od } from '@/lib/engine/core';
 import { CAUSE_TEXT, events, type Event } from '@/lib/engine/flags';
-import type { Info as EngineInfo } from '@/lib/engine';
+import type { Info as EngineInfo, Flag } from '@/lib/engine';
 import { fmtDate, site, type View } from '@/lib/selectors';
 
 // (i) from an engine info object: formula, inputs, arithmetic. Nothing recomputed here.
@@ -29,7 +30,7 @@ export function ShipLink({ v, id }: { v: View; id: string }) {
 export function RefLinks({ v, refs }: { v: View; refs: { bl?: string; container?: string; order?: string; leg?: string; invoice?: string } }) {
   const out: ReactNode[] = [];
   if (refs.order) out.push(<span key="o">Order <ShipLink v={v} id={refs.order} /></span>);
-  if (refs.bl) out.push(<span key="b">BL <ShipLink v={v} id={refs.bl} /></span>);
+  if (refs.bl) out.push(<span key="b"><Term k="BL" /> <ShipLink v={v} id={refs.bl} /></span>);
   if (refs.container) out.push(<span key="c">Container <ShipLink v={v} id={refs.container} /></span>);
   if (refs.leg) out.push(<span key="l">Leg <Link href={`/trucks#${refs.leg}`} prefetch={false} className="num">{refs.leg}</Link></span>);
   if (refs.invoice) out.push(<span key="i">Invoice <Link href={`/freight-audit#${refs.invoice}`} prefetch={false} className="num">{refs.invoice}</Link></span>);
@@ -90,3 +91,23 @@ export const ON_SETTINGS = ['terminal.freeDays', 'terminal.examFreeDays', 'carri
   'lifecycle.gateOffsetDays', 'gate.amberMinPassing', 'lifecycle.isfBufferHours', 'lifecycle.isfRuleHours', 'isfPenalty', 'holds.l2Hours', 'holds.l3Hours', 'slack.amberDays',
   'tender.good', 'tender.bad', 'tender.noResponseHours', 'tender.maxRejections', 'tender.bulkLeadDays', 'tender.pickupLateHours', 'health', 'bands', 'minDeliveries', 'patterns', 'today.top', 'today.keptSlots'];
 export const onSettings = (k: string) => ON_SETTINGS.some(p => p === k || p.startsWith(k + '.') || k.startsWith(p + '.'));
+
+// ---------------------------------------------------------------- short flag wording for one-line titles (rework)
+const EV_PHRASE: Record<string, [string, string]> = {
+  tender_no_response: ['tenders unanswered', 'by'], pickup_late: ['late pickups', 'by'], osd: ['damage claims', 'on'], reclass: ['reclass charges', 'from'],
+  dock_wait: ['dock waits over 2 hours', 'at'], dray_late: ['pulls past carrier LFD', 'by'], empty_late: ['empties back late', 'at'], doc_defect: ['document defects', 'from'],
+  exam: ['CBP exams', 'for'], tsca: ['TSCA holds', 'for'], docs: ['document holds', 'for'],
+};
+/** 'Lonestar Tank Lines' -> 'Lonestar'; 'Ship Channel Hazmat Drayage' -> 'Ship Channel' */
+export const whoShort = (name: string | null) => { if (!name) return 'one party'; const w = name.split(' '); return w.slice(0, w[0].length <= 4 ? 2 : 1).join(' '); };
+/** a flag in at most 8 words: 'Lonestar rejected 5 of 11 tenders', '3 dock waits over 2 hours at Channelview' */
+export function flagShort(f: Flag) {
+  if (f.cause === 'tender_rejected') return `${whoShort(f.whoName)} rejected ${f.events}${f.of ? ` of its ${f.of}` : ''} tenders`;
+  const [ph, prep] = EV_PHRASE[f.cause] ?? [causeText(f.cause), 'at'];
+  return `${f.events} ${ph} ${prep} ${whoShort(f.whoName)}`;
+}
+/** a plain string with its short forms (LFD, TSCA, CBP, ISF, 3PL, SLA, BL and more) behind the glossary ? */
+export function termify(s: string): ReactNode {
+  const parts = s.split(/\b(LFD|TSCA|CBP|EPA|ISF|3PL|SLA|BL|LTL|FTL|POD|SDS|HTS|CoA|D&D|ETA-5|OTD|L1|L2|L3|RCA)\b/);
+  return parts.length === 1 ? s : <>{parts.map((p, i) => (i % 2 ? <Term key={i} k={p} /> : p))}</>;
+}

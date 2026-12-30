@@ -1,16 +1,25 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Card, Explain, PageHeader } from '@/components/ui';
-import { Group, Ix, Num, plural, whenText } from '@/components/PagesB';
+import { Explain } from '@/components/ui';
+import { Page, Section, HowItWorks, Line, Why, Term } from '@/components/Kit';
+import { withTerms } from '@/components/Terms';
+import { Ix, plural, whenText } from '@/components/PagesB';
+import { HOLD_LABEL, holdShort } from '@/components/Cockpit';
 import { getDb } from '@/lib/store';
-import { getEngine, fmtDate, fmtDateTime, site, usd, vendorName, type View } from '@/lib/selectors';
+import { getEngine, fmtDate, fmtDateTime, laneLabel, usd, vendorName } from '@/lib/selectors';
 import type { Clocks } from '@/lib/engine';
 
 export const dynamic = 'force-dynamic';
 
-type Row = { id: string; bl: string; type: string; carrier: string; appt: string | null; k: Clocks; returned: string | null };
+type Row = { id: string; bl: string; type: string; carrier: string; port: string; appt: string | null; k: Clocks; returned: string | null };
 type Kind = 'held' | 'past' | 'soon' | 'free' | 'out' | 'back';
+type Grp = { kind: Kind; bl: string; port: string; rows: Row[] };
 
 const sumOf = (rs: Row[], f: (r: Row) => number | null | undefined) => rs.reduce((a, r) => a + (f(r) || 0), 0);
+const $ = (n: number | null | undefined) => (n == null ? 'none' : usd(n));
+const d = (s: string | null | undefined) => (s ? fmtDate(s) : 'not set');
+const boxes = (n: number) => `${n} ${plural(n, 'box', 'boxes')}`;
+const BOX: Record<string, string> = { '20DV': '20 ft dry', ISO: 'ISO tank' };
 
 function classify(r: Row, held: Set<string>): Kind {
   const c = r.k.carrier!;
@@ -31,117 +40,139 @@ export default async function FreeTime() {
   const w0 = v.rca.window.start;
   const heldBy = new Map(v.holds.filter(h => h.open).flatMap(h => h.containers.map(c => [c, h] as const)));
   const held = new Set(heldBy.keys());
-  const holdRow = (id: string) => { const h = heldBy.get(id); return h ? v.today.queue.find(q => q.hold === h.id) : undefined; };
-  const ports = new Map<string, Record<Kind, Row[]>>();
+  const groups = new Map<string, Grp>();
   for (const c of v.db.containers) {
     const k = v.containers[c.id]?.clocks;
     if (!k || !k.carrier) continue;
     const b = bills.get(c.bl)!, port = lanes.get(b.lane)!.port;
-    const r: Row = { id: c.id, bl: c.bl, type: c.type, carrier: b.carrier, appt: c.dray_appt_at, k, returned: back.get(c.id) ?? null };
+    const r: Row = { id: c.id, bl: c.bl, type: c.type, carrier: b.carrier, port, appt: c.dray_appt_at, k, returned: back.get(c.id) ?? null };
     const kind = classify(r, held);
     if (kind === 'back' && (!r.returned || r.returned.slice(0, 10) < w0)) continue;
-    const p = ports.get(port) ?? { held: [], past: [], soon: [], free: [], out: [], back: [] };
-    p[kind].push(r); ports.set(port, p);
+    const key = kind + c.bl, g = groups.get(key) ?? { kind, bl: c.bl, port, rows: [] };
+    g.rows.push(r); groups.set(key, g);
   }
-  const atN = (g: Record<Kind, Row[]>) => g.held.length + g.past.length + g.soon.length + g.free.length;
-  const order = [...ports.entries()].sort((a, b) => sumOf([...b[1].held, ...b[1].past, ...b[1].soon], r => r.k.burnPerDay) - sumOf([...a[1].held, ...a[1].past, ...a[1].soon], r => r.k.burnPerDay)
-    || atN(b[1]) - atN(a[1]));
-  const city = (p: string) => site(v, p)?.city ?? p;
+  const all = [...groups.values()];
+  const burn = (g: Grp) => sumOf(g.rows, r => r.k.burnPerDay);
+  const of = (k: Kind) => all.filter(g => g.kind === k);
+  const rowsOf = (k: Kind) => of(k).flatMap(g => g.rows);
+  const lfdOf = (g: Grp) => g.rows.map(r => r.k.carrier!.lfd).sort()[0];
+  const act = [...of('held'), ...of('past').sort((a, b) => burn(b) - burn(a)), ...of('soon').sort((a, b) => burn(b) - burn(a))];
+  const free = of('free').sort((a, b) => (lfdOf(a) < lfdOf(b) ? -1 : 1));
+  const out = of('out').sort((a, b) => (a.rows[0].k.detention!.lfd < b.rows[0].k.detention!.lfd ? -1 : 1));
+  const done = of('back').sort((a, b) => sumOf(b.rows, r => r.k.total) - sumOf(a.rows, r => r.k.total) || (b.rows[0].returned! < a.rows[0].returned! ? -1 : 1));
+  const past = rowsOf('past'), soon = rowsOf('soon'), atPort = [...rowsOf('held'), ...past, ...soon, ...rowsOf('free')], ret = rowsOf('back');
+  const city = (p: string) => v.sites[p]?.city ?? p, short = (p: string) => v.sites[p]?.short ?? p;
+  const today = (bl: string) => v.today.queue.find(q => q.subject === 'bl:' + bl);
+  // one id per BL: the row Today links to (#BL) is the first one for that BL
+  const ids = new Set<string>(), idFor = (g: Grp) => { const id = ids.has(g.bl) ? `${g.kind}-${g.bl}` : g.bl; ids.add(id); return id; };
 
-  // headline: the biggest group of containers sharing a port and a carrier LFD inside the next day, and the $/day once it passes
-  const soonGroups = new Map<string, { port: string; lfd: string; d: number; rows: Row[] }>();
-  for (const [port, g] of ports) for (const r of g.soon) {
-    const key = port + r.k.carrier!.lfd, e = soonGroups.get(key) ?? { port, lfd: r.k.carrier!.lfd, d: r.k.carrier!.daysToLfd!, rows: [] };
-    e.rows.push(r); soonGroups.set(key, e);
-  }
-  const lead = [...soonGroups.values()].sort((a, b) => sumOf(b.rows, r => r.k.burnPerDay) - sumOf(a.rows, r => r.k.burnPerDay))[0];
-  const past = [...ports.values()].flatMap(g => g.past);
-  const atPort = [...ports.values()].flatMap(g => [...g.held, ...g.past, ...g.soon, ...g.free]);
-  // held containers first: the Today rank of their hold row says they come first, and the action is a free-time extension, not dray
-  const heldRows = [...ports.values()].flatMap(g => g.held), hr = heldRows.length ? holdRow(heldRows[0].id) : undefined;
-  const hh = hr?.hold ? v.holds.find(h => h.id === hr.hold) : undefined;
-  const hPort = hh ? lanes.get(bills.get(hh.bl)!.lane)!.port : '';
-  const passes = hh && hr?.clocks && hr.clocks.carrierLfd < hh.projectedRelease!;
-  let head: string;
-  if (hh && hr?.clocks) {
-    const n = hh.containers.length;
-    head = `${Num(n)} ${city(hPort)} ${plural(n, 'container')} on a ${hh.type === 'tsca' ? 'TSCA' : 'customs'} hold ${passes ? `will pass the carrier's last free day on ${fmtDate(hr.clocks.carrierLfd)} before release on ${fmtDate(hh.projectedRelease)}` : `release on ${fmtDate(hh.projectedRelease)}, inside the carrier LFD`}: ${usd(hh.ddProjected)} projected${passes ? ', unless the broker files the corrected certification today' : ''}.`;
-  } else if (lead) {
-    const n = lead.rows.length;
-    head = `${Num(n)} ${city(lead.port)} ${plural(n, 'container')} ${n === 1 ? 'hits' : 'hit'} the carrier's last free day ${whenText(lead.d)}; ${usd(sumOf(lead.rows, r => r.k.burnPerDay))} a day after that.`;
-  } else if (past.length) {
-    head = `${Num(past.length)} ${plural(past.length, 'container sits', 'containers sit')} past the carrier's last free day, burning ${usd(sumOf(past, r => r.k.burnPerDay))} a day.`;
-  } else if (atPort.length) {
-    const next = [...atPort].sort((a, b) => a.k.carrier!.daysToLfd! - b.k.carrier!.daysToLfd!)[0];
-    head = `No container is within a day of the carrier's last free day; the next one is ${next.id}, ${whenText(next.k.carrier!.daysToLfd!)}.`;
-  } else head = 'No container is at a US port right now.';
-  const otherSoon = [...soonGroups.values()].filter(g => g !== lead).flatMap(g => g.rows);
-  const also: string[] = [];
-  if (hh && lead) also.push(`${Num(lead.rows.length)} other ${city(lead.port)} ${plural(lead.rows.length, 'container')} ${lead.rows.length === 1 ? 'hits' : 'hit'} the carrier LFD ${whenText(lead.d)} with no dray on or before it; ${usd(sumOf(lead.rows, r => r.k.burnPerDay))} a day after that.`);
-  if (hh && !lead && past.length) also.push(`${Num(past.length)} ${plural(past.length, 'container is', 'containers are')} already past the carrier LFD, burning ${usd(sumOf(past, r => r.k.burnPerDay))} a day.`);
-  if (!hh && lead && past.length) also.push(`${Num(past.length)} more ${plural(past.length, 'is', 'are')} already past it, burning ${usd(sumOf(past, r => r.k.burnPerDay))} a day with ${usd(sumOf(past, r => r.k.total))} accrued.`);
-  if (otherSoon.length && !hh) also.push(`${Num(otherSoon.length)} other ${plural(otherSoon.length, 'container reaches', 'containers reach')} the carrier LFD inside a day with no dray on or before it.`);
+  // title: the hold first (Today ranks it first), then the biggest group hitting the LFD inside a day, then boxes past it
+  const hh = v.holds.filter(h => h.open && h.containers.some(c => held.has(c))).sort((a, b) => (b.ddProjected ?? 0) - (a.ddProjected ?? 0))[0];
+  const hr = hh ? today(hh.bl) : undefined;
+  const lead = [...of('soon')].sort((a, b) => burn(b) - burn(a))[0];
+  let title: ReactNode;
+  if (hh) {
+    const passes = hr?.clocks && hh.projectedRelease && hr.clocks.carrierLfd < hh.projectedRelease;
+    title = `${HOLD_LABEL[hh.type]} hold: ${boxes(hh.containers.length)} ${passes ? 'run past free time' : 'clear inside free time'}${hh.ddProjected ? `, ${usd(hh.ddProjected)} projected` : ''}.`;
+  } else if (lead) title = `${boxes(lead.rows.length)} at ${city(lead.port)} hit the carrier's last free day ${whenText(lead.rows[0].k.carrier!.daysToLfd!)}.`;
+  else if (past.length) title = `${boxes(past.length)} past the carrier's last free day, ${usd(sumOf(past, r => r.k.burnPerDay))} a day.`;
+  else if (atPort.length) title = `No box within a day of the carrier's last free day.`;
+  else title = 'No box at a US port right now.';
 
   const dem = C.carrierDem.dry, det = C.detention.dry, T = C.terminal;
-  const carrierFree = dem.freeDays === 4 ? `4 under Maersk's 2026 tariff` : `${dem.freeDays} (set in Settings; Maersk's 2026 tariff gives 4)`;
-
-  const free = (r: Row) => { const c = r.k.carrier!; return c.freeDay! > c.free ? `day ${c.freeDay}, ${c.charged} charged` : `day ${c.freeDay} of ${c.free}`; };
-  const appt = (r: Row) => (held.has(r.id) ? <span className="muted">not until release</span> : !r.appt ? <span className="tx-bad">none</span>
+  const freeTxt = (r: Row) => { const c = r.k.carrier!; return c.freeDay! > c.free ? `day ${c.freeDay}, ${c.charged} charged` : `day ${c.freeDay} of ${c.free}`; };
+  const appt = (r: Row) => (held.has(r.id) ? <span className="muted">after release</span> : !r.appt ? <span className="tx-bad">none</span>
     : r.appt.slice(0, 10) > r.k.carrier!.lfd ? <span className="tx-bad">{fmtDateTime(r.appt)}<small className="pb-sub">after the LFD</small></span> : fmtDateTime(r.appt));
-  const ContainerCell = ({ r, line }: { r: Row; line: string }) => <td><Link href={`/shipments/${r.id}`} prefetch={false} className="num">{r.id}</Link>
-    <small className="pb-sub">{r.type === 'ISO' ? 'ISO tank' : '20ft dry'}<span className="pb-mi"> · BL {r.bl} · {line}</span></small></td>;
-  const BlCell = ({ r }: { r: Row }) => <td className="pb-hm"><Link href={`/shipments/${r.bl}`} prefetch={false} className="num">{r.bl}</Link><small className="pb-sub">{vendorName(v, r.carrier)}</small></td>;
-  const Burn = ({ r, what }: { r: Row; what: string }) => <>{usd(r.k.burnPerDay)}<Explain title={`$ a day ${what}`} formula="the next charged day, priced at the tier that day falls in" math={r.k.burnInfo} /></>;
-  const ToDate = ({ r }: { r: Row }) => <>{usd(r.k.total)}<Ix title="D&D to date" info={r.k.info} /></>;
+  const Box = ({ r }: { r: Row }) => <td><Link href={`/shipments/${r.id}`} prefetch={false} className="num">{r.id}</Link><small className="pb-sub">{BOX[r.type] ?? r.type}</small></td>;
+  const Burn = ({ r, what }: { r: Row; what: string }) => <>{$(r.k.burnPerDay)}{r.k.burnInfo ? <Explain title={`$ a day ${what}`} formula="the next charged day, priced at the tier that day falls in" math={r.k.burnInfo} /> : null}</>;
+  const ToDate = ({ r }: { r: Row }) => <>{$(r.k.total)}<Ix title="D&D to date" info={r.k.info} /></>;
 
-  const portTable = (rs: Row[]) => <table className="pb-t">
-    <thead><tr><th>Container</th><th className="pb-hm">BL</th><th className="pb-hm">Carrier free time</th><th className="n">Carrier LFD</th><th className="n pb-hm">Terminal LFD</th>
-      <th className="pb-hm">Dray appointment</th><th className="n">$ a day after</th><th className="n">To date</th></tr></thead>
-    <tbody>{rs.map(r => <tr key={r.id}>
-      <ContainerCell r={r} line={`free ${free(r)}`} /><BlCell r={r} />
-      <td className="pb-hm">{free(r)}</td>
-      <td className="n">{fmtDate(r.k.carrier!.lfd)}<Ix title="Carrier LFD" info={r.k.carrier!.info} /></td>
-      <td className="n pb-hm">{fmtDate(r.k.terminal!.lfd)}<Ix title="Terminal LFD" info={r.k.terminal!.info} /></td>
+  const portTable = (rs: Row[]) => <div className="tw"><table className="pb-t">
+    <thead><tr><th>Box</th><th className="pb-hm">Carrier free time</th><th className="n">Carrier LFD</th><th className="n pb-hm">Terminal LFD</th>
+      <th className="pb-hm">Dray booked</th><th className="n">$ a day after</th><th className="n">To date</th></tr></thead>
+    <tbody>{rs.map(r => <tr key={r.id}><Box r={r} />
+      <td className="pb-hm">{freeTxt(r)}</td>
+      <td className="n">{d(r.k.carrier!.lfd)}<Ix title="Carrier LFD" info={r.k.carrier!.info} /></td>
+      <td className="n pb-hm">{d(r.k.terminal?.lfd)}<Ix title="Terminal LFD" info={r.k.terminal?.info} /></td>
       <td className="pb-hm">{appt(r)}</td>
-      <td className="n"><Burn r={r} what={r.k.carrier!.daysToLfd! < 0 ? 'now' : 'once LFD passes'} /></td>
-      <td className="n"><ToDate r={r} /></td></tr>)}</tbody></table>;
-  const outTable = (rs: Row[]) => <table className="pb-t">
-    <thead><tr><th>Container</th><th className="pb-hm">BL</th><th className="pb-hm">Out since</th><th className="pb-hm">Detention free time</th><th className="n">Empty due</th>
-      <th className="n">$ a day after</th><th className="n">To date</th></tr></thead>
-    <tbody>{rs.map(r => { const d = r.k.detention!; const line = d.days > d.free ? `day ${d.days} out, ${d.charged} charged` : `day ${d.days} of ${d.free}`;
-      return <tr key={r.id}><ContainerCell r={r} line={`detention ${line}`} /><BlCell r={r} />
-        <td className="pb-hm">{fmtDate(String(d.info.inputs.gateOut))}</td><td className="pb-hm">{line}</td>
-        <td className="n">{fmtDate(d.lfd)}<Ix title="Detention LFD" info={d.info} /></td>
-        <td className="n"><Burn r={r} what={d.daysToLfd! < 0 ? 'now' : 'once the empty is late'} /></td><td className="n"><ToDate r={r} /></td></tr>; })}</tbody></table>;
-  const backTable = (rs: Row[]) => <table className="pb-t">
-    <thead><tr><th>Container</th><th className="pb-hm">BL</th><th className="n pb-hm">Carrier days charged</th><th className="n pb-hm">Detention days charged</th><th className="n">Returned</th><th className="n">D&D paid</th></tr></thead>
-    <tbody>{[...rs].sort((a, b) => (b.k.total || 0) - (a.k.total || 0) || (b.returned! < a.returned! ? -1 : 1)).map(r => <tr key={r.id}>
-      <ContainerCell r={r} line={r.k.total ? 'charged' : 'no charge'} /><BlCell r={r} />
+      <td className="n"><Burn r={r} what={r.k.carrier!.daysToLfd! < 0 ? 'now' : 'once the LFD passes'} /></td>
+      <td className="n"><ToDate r={r} /></td></tr>)}</tbody></table></div>;
+  const outTable = (rs: Row[]) => <div className="tw"><table className="pb-t">
+    <thead><tr><th>Box</th><th className="pb-hm">Out since</th><th className="pb-hm">Detention</th><th className="n">Empty due</th><th className="n">$ a day after</th><th className="n">To date</th></tr></thead>
+    <tbody>{rs.map(r => { const x = r.k.detention!;
+      return <tr key={r.id}><Box r={r} /><td className="pb-hm">{d(String(x.info.inputs.gateOut ?? ''))}</td>
+        <td className="pb-hm">{x.days > x.free ? `day ${x.days} out, ${x.charged} charged` : `day ${x.days} of ${x.free}`}</td>
+        <td className="n">{d(x.lfd)}<Ix title="Detention LFD" info={x.info} /></td>
+        <td className="n"><Burn r={r} what={x.daysToLfd! < 0 ? 'now' : 'once the empty is late'} /></td><td className="n"><ToDate r={r} /></td></tr>; })}</tbody></table></div>;
+  const backTable = (rs: Row[]) => <div className="tw"><table className="pb-t">
+    <thead><tr><th>Box</th><th className="n pb-hm">Carrier days charged</th><th className="n pb-hm">Detention days charged</th><th className="n">Returned</th><th className="n">Paid</th></tr></thead>
+    <tbody>{rs.map(r => <tr key={r.id}><Box r={r} />
       <td className="n pb-hm">{r.k.carrier!.charged}<Ix title="Carrier demurrage" info={r.k.carrier!.info} /></td>
       <td className="n pb-hm">{r.k.detention?.charged ?? 'none'}<Ix title="Detention" info={r.k.detention?.info} /></td>
-      <td className="n">{fmtDate(r.returned)}</td><td className={`n ${r.k.total ? 'tx-bad' : ''}`}><ToDate r={r} /></td></tr>)}</tbody></table>;
+      <td className="n">{d(r.returned)}</td><td className={`n ${r.k.total ? 'tx-bad' : ''}`}><ToDate r={r} /></td></tr>)}</tbody></table></div>;
 
-  return <div className="pb">
-    <PageHeader eyebrow={`Free time · data to ${fmtDate(v.asOf)}`} title={head}
-      sub={<>{also.length ? <>{also.join(' ')}<br /></> : null}
-        <span className="pb-src">Three clocks run on every container: terminal and carrier from discharge, detention from gate-out. Port Houston gives {T.freeDays} free days ({T.examFreeDays} after a CBP exam), then {usd(T.ratePerDay, 2)} a day for a 20ft, plus a {usd(T.dwellFeePerDay, 2)} dwell fee from day {T.dwellFeeFromDay} after that.
-          The carrier gives {carrierFree}, then {dem.rates.map(x => usd(x)).join(', ')} a day. Detention starts at gate-out: {det.freeDays} free days for the empty, then {usd(det.rates[0])} a day and up for a dry box. (Port Houston tariff, Sep 2026; Maersk 2026 tariff)</span></>} />
-    {order.map(([port, g]) => {
-      const n = atN(g);
-      const burn = sumOf(g.past, r => r.k.burnPerDay);
-      return <Card key={port} id={port} title={city(port)} sub={`${n} at the port · ${g.out.length} out with the empty · ${g.back.length} returned in ${C.windowDays} days`}>
-        {g.held.length ? <Group open tone="bad" title="On a customs hold" count={g.held.length} sub="Cannot be pulled until CBP releases them: no dray to book" right={<span className="tx-bad">{usd(sumOf(g.held, r => r.k.burnPerDay))}/day after LFD</span>}>
-          {[...new Set(g.held.map(r => holdRow(r.id)).filter(Boolean))].map(t => <p key={t!.subject} className="why"><Link href={`/customs#${t!.hold}`} prefetch={false}>{t!.title}</Link>. {t!.heldNote}. Release under bond is possible while the paperwork is fixed (19 CFR 12.123(b)).</p>)}
-          {portTable(g.held)}</Group> : null}
-        {g.past.length ? <Group open tone="bad" title="Past the carrier LFD" count={g.past.length} sub="Charged every day until gate-out" right={<span className="tx-bad">{usd(burn)}/day</span>}>{portTable(g.past)}</Group> : null}
-        {g.soon.length ? <Group open tone="warn" title="Carrier LFD within a day, no dray before it" count={g.soon.length} sub="Book a hazmat dray appointment on or before the LFD"
-          right={<>{usd(sumOf(g.soon, r => r.k.burnPerDay))}/day after</>}>{portTable(g.soon)}</Group> : null}
-        {g.free.length ? <Group open tone="good" title="Inside free time" count={g.free.length} sub="More than a day left, or a dray booked before the LFD">{portTable(g.free)}</Group> : null}
-        {g.out.length ? <Group open={g.out.length <= 6} tone="muted" title="Out, empty not back" count={g.out.length} sub="The detention clock runs until the empty is returned">{outTable(g.out)}</Group> : null}
-        {g.back.length ? <Group tone="muted" title={`Returned in the last ${C.windowDays} days`} count={g.back.length} sub={`${g.back.filter(r => r.k.total).length} paid demurrage or detention`}
-          right={usd(sumOf(g.back, r => r.k.total))}>{backTable(g.back)}</Group> : null}
-        {!n && !g.out.length && !g.back.length ? <p className="muted">Nothing at this port in {C.windowDays} days.</p> : null}
-      </Card>;
-    })}
-  </div>;
+  const where = (g: Grp) => <p className="muted"><Term k="BL" /> <Link href={`/shipments/${g.bl}`} prefetch={false} className="num">{g.bl}</Link> · {vendorName(v, g.rows[0].carrier)} · {laneLabel(v, bills.get(g.bl)!.lane)}</p>;
+  const dot = (w: string) => (/[.)]$/.test(w) ? w : w + '.');
+  const todayWhy = (g: Grp) => { const t = today(g.bl); return t ? <Why items={t.why.map(dot)} /> : null; };
+  const rank = (g: Grp) => { const t = today(g.bl); return t ? <div className="kt-links"><Link className="more" href={`/today#r-${t.rank}`} prefetch={false}>Today rank {t.rank}</Link></div> : null; };
+
+  function row(g: Grp, open = false) {
+    const n = g.rows.length, r0 = g.rows[0], c0 = r0.k.carrier!, b = burn(g), id = idFor(g);
+    if (g.kind === 'held') {
+      const h = heldBy.get(r0.id)!, t = today(g.bl);
+      return <Line key={id} id={id} open={open} tone="bad" code={short(g.port)} title={withTerms(`${HOLD_LABEL[h.type]} hold, ${boxes(n)}: release ${d(h.projectedRelease)}, carrier LFD ${d(c0.lfd)}`)}
+        k={<span className="tx-bad">{$(h.ddProjected)}</span>} ksub="projected">
+        {where(g)}
+        <p className="act">{withTerms(holdShort(v, h) ?? `${HOLD_LABEL[h.type]} hold, release projected ${d(h.projectedRelease)}.`)} <Link href={`/customs#${h.bl}`} prefetch={false}>What to do, on Customs</Link></p>
+        <div className="kt-p">No <Term k="Dray">dray</Term> until <Term k="CBP" /> releases the boxes. {$(b)} a day once the carrier <Term k="LFD" /> passes.</div>
+        {portTable(g.rows)}{rank(g)}
+      </Line>;
+    }
+    if (g.kind === 'past') return <Line key={id} id={id} open={open} tone="bad" code={short(g.port)} title={`${boxes(n)} past the carrier LFD of ${d(c0.lfd)}`}
+      k={<span className="tx-bad">{usd(b)}/day</span>} ksub={`${$(sumOf(g.rows, r => r.k.total))} so far`}>
+      {where(g)}<p className="act">Charged every day until gate-out.</p>{todayWhy(g)}{portTable(g.rows)}{rank(g)}
+    </Line>;
+    if (g.kind === 'soon') return <Line key={id} id={id} open={open} tone="warn" code={short(g.port)} title={`${boxes(n)} ${n === 1 ? 'hits' : 'hit'} the carrier LFD ${whenText(c0.daysToLfd!)}, no dray before it`}
+      k={`${usd(b)}/day`} ksub="after the LFD">
+      {where(g)}<p className="act">Book a hazmat <Term k="Dray">dray</Term> on or before {d(c0.lfd)}.</p>{todayWhy(g)}{portTable(g.rows)}{rank(g)}
+    </Line>;
+    if (g.kind === 'free') return <Line key={id} id={id} tone="good" code={short(g.port)} title={`${boxes(n)} inside free time, carrier LFD ${d(c0.lfd)}`}
+      k={`${c0.daysToLfd} ${plural(c0.daysToLfd!, 'day')}`} ksub="left">{where(g)}{portTable(g.rows)}</Line>;
+    if (g.kind === 'out') { const x = r0.k.detention!;
+      return <Line key={id} id={id} tone={x.daysToLfd! < 0 ? 'bad' : x.daysToLfd! <= 1 ? 'warn' : 'muted'} code={short(g.port)}
+        title={`${n === 1 ? '1 empty' : `${n} empties`} out, due back ${d(x.lfd)}`} k={`${usd(b)}/day`} ksub={x.daysToLfd! < 0 ? 'now' : 'once late'}>
+        {where(g)}{todayWhy(g)}{outTable(g.rows)}{rank(g)}</Line>; }
+    const paid = sumOf(g.rows, r => r.k.total);
+    return <Line key={id} id={id} tone={paid ? 'warn' : 'muted'} code={short(g.port)} title={`${boxes(n)} returned ${d(g.rows.map(r => r.returned!).sort().at(-1))}`}
+      k={paid ? <span className="tx-bad">{usd(paid)}</span> : 'no charge'} ksub={paid ? 'paid' : undefined}>{where(g)}{backTable(g.rows)}</Line>;
+  }
+
+  const paidN = ret.filter(r => r.k.total).length, paid = sumOf(ret, r => r.k.total);
+  return <Page icon="free-time" eyebrow="Free time" meta={`data to ${fmtDate(v.asOf)}`} title={title}
+    sub="Each box runs three clocks. Terminal and carrier start at discharge, detention at gate-out."
+    nums={[
+      { label: 'At a US port', value: atPort.length, sub: held.size ? `${rowsOf('held').length} on a customs hold` : `${rowsOf('free').length} inside free time` },
+      { label: <span>Past carrier <Term k="LFD" /></span>, value: past.length, tone: past.length ? 'bad' : 'good', sub: past.length ? `${usd(sumOf(past, r => r.k.burnPerDay))} a day` : 'none' },
+      { label: 'LFD within a day', value: soon.length, tone: soon.length ? 'warn' : 'good', sub: soon.length ? 'no dray booked before it' : 'every box has time or a dray' },
+      { label: <span><Term k="D&D">D&amp;D</Term> paid, {C.windowDays} days</span>, value: usd(paid), tone: paid ? 'bad' : 'good', sub: `${paidN} of ${ret.length} returned boxes` },
+    ]}>
+    <Section open title="Act now" count={act.length ? boxes(act.reduce((a, g) => a + g.rows.length, 0)) : 'none'} hint="on hold, past the LFD, or the LFD within a day">
+      {act.length ? act.map((g, i) => row(g, i === 0)) : <p className="muted">No box is past the carrier LFD or within a day of it.</p>}
+    </Section>
+    {free.length ? <Section title="Inside free time" count={boxes(free.reduce((a, g) => a + g.rows.length, 0))} hint="more than a day left, or a dray booked before the LFD">
+      {free.map(g => row(g))}</Section> : null}
+    <Section title="Out, empty not back" count={out.length ? `${out.reduce((a, g) => a + g.rows.length, 0)} empties` : 'none'} hint="detention runs until the empty is returned">
+      {out.length ? out.map(g => row(g)) : <p className="muted">Every empty is back.</p>}
+    </Section>
+    <Section title={`Returned, last ${C.windowDays} days`} count={boxes(ret.length)} hint={`${paidN} paid, ${usd(paid)} in all`}>
+      {done.length ? done.map(g => row(g)) : <p className="muted">No box returned in {C.windowDays} days.</p>}
+    </Section>
+    <HowItWorks>
+      <p><b>Terminal.</b> Port Houston gives {T.freeDays} free days from discharge ({T.examFreeDays} after a CBP exam), then {usd(T.ratePerDay, 2)} a day for a 20 ft box, plus a {usd(T.dwellFeePerDay, 2)} dwell fee from day {T.dwellFeeFromDay}. (Port Houston tariff, Sep 2026)</p>
+      <p><b>Carrier.</b> {dem.freeDays} free days from discharge{dem.freeDays === 4 ? '' : " (set in Settings; Maersk's 2026 tariff gives 4)"}, then {dem.rates.map(x => usd(x)).join(', ')} a day for a dry box. (Maersk 2026 tariff)</p>
+      <p><b>Detention.</b> Starts at gate-out: {det.freeDays} free days for the empty, then {usd(det.rates[0])} a day and up for a dry box.</p>
+      <p><b>Groups.</b> Act now: on a customs hold, past the carrier LFD, or the LFD today or tomorrow with no dray booked on or before it. The same rule feeds Today. The number on a row is what the boxes cost each day once the clock runs out, or what they paid.</p>
+      <p>Demo data. Every company, carrier and number here is made up.</p>
+    </HowItWorks>
+  </Page>;
 }

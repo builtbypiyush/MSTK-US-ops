@@ -1,7 +1,7 @@
 'use client';
 // pages-C client pieces: the brief editor (Patterns) and the settings groups (Settings). Writes go through the API, then router.refresh().
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -23,7 +23,7 @@ export function BriefSend({ flagKey, to, body, channel }: { flagKey: string; to:
   </div>;
 }
 
-export type Field = { path: string; label: string; value: number; def: number; tag?: string; step?: number };
+export type Field = { path: string; label: ReactNode; value: number; def: number; tag?: string; step?: number };
 /** One group of thresholds. Posts only the numbers that changed; "Defaults" drops this group's overrides only. */
 export function SettingsGroup({ fields, overridden }: { fields: Field[]; overridden: string[] }) {
   const r = useRouter(); const init = Object.fromEntries(fields.map(f => [f.path, String(f.value)]));
@@ -31,7 +31,7 @@ export function SettingsGroup({ fields, overridden }: { fields: Field[]; overrid
   const changed = fields.filter(f => v[f.path] !== init[f.path]);
   const mine = overridden.filter(p => fields.some(f => f.path === p));
   return <div className="pc-set">
-    <div className="fields">{fields.map(f => <label key={f.path} className={v[f.path] !== init[f.path] ? 'pc-dirty' : undefined}>{f.label}
+    <div className="fields">{fields.map(f => <label key={f.path} className={v[f.path] !== init[f.path] ? 'pc-dirty' : undefined}><span>{f.label}</span>
       <input type="number" step={f.step ?? 'any'} min={0} value={v[f.path]} onChange={e => setV({ ...v, [f.path]: e.target.value })} />
       <span className="pc-def">{Number(v[f.path]) === f.def ? 'default' : `default ${f.def}`}{f.tag ? ` · ${f.tag}` : ''}</span></label>)}</div>
     <Buttons busy={busy} msg={msg} dirty={changed.length > 0} canReset={mine.length > 0}

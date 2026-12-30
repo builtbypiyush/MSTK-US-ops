@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PageHeader, Card, Chip } from '@/components/ui';
-import { I, ct, laneShort, placeName, stakeText, TIER, STEPS, STEP_LABEL, LEG_LABEL, DOC_LABEL, HOLD_LABEL, ESC_WHO, escText, slaText } from '@/components/Cockpit';
+import { Chip } from '@/components/ui';
+import { Page, Section, HowItWorks, Term, type Num } from '@/components/Kit';
+import { QueueLine } from '@/components/QueueLine';
+import { I, ct, laneShort, placeName, STEPS, STEP_LABEL, LEG_LABEL, DOC_LABEL, HOLD_LABEL, ESC_WHO, slaText , holdShort } from '@/components/Cockpit';
 import { CAUSE_NAME } from '@/components/PagesB';
 import { getDb } from '@/lib/store';
-import { getEngine, usd, pct, fmtDate, fmtDateTime, signed, rowHref, tone, escTone, tierTone, vendorName, customerName, productName, type View } from '@/lib/selectors';
+import { getEngine, usd, usdShort, pct, fmtDate, fmtDateTime, signed, rowHref, tone, escTone, tierTone, vendorName, customerName, productName, type View } from '@/lib/selectors';
 import type { OrderView, TodayRow } from '@/lib/engine';
 
 export const dynamic = 'force-dynamic';
@@ -82,73 +84,85 @@ export default async function Shipment({ params }: { params: Promise<{ id: strin
   const dis = invoices.find(a => a.dispute) ?? null;
   const ddc = [...clocks].sort((a, b) => (b.k.total ?? 0) - (a.k.total ?? 0)).find(x => (x.k.total ?? 0) > 0) ?? null;
   const stockStep = (st: string | null) => (st === 'pod' || st === 'delivered' || st === 'empty_returned' ? 'received into 3PL stock' : st ? STEP_LABEL[st].toLowerCase() : 'booked');
+  const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   let head: string;
-  if (hold) head = `${HOLD_LABEL[hold.type]} hold open ${Math.round(hold.ageHours ?? 0)} hours, ${escText(hold.level)}` + (lfd && lfd < hold.projectedRelease! ? `; carrier LFD ${fmtDate(lfd)} will pass before release on ${fmtDate(hold.projectedRelease)}, ${usd(hold.ddProjected)} projected.` : lfd ? `; release projected ${fmtDate(hold.projectedRelease)}, carrier LFD ${fmtDate(lfd)}.` : '.');
-  else if (isf?.violation) head = `ISF filed ${isf.hoursBefore} hours before load, under the 24-hour rule: ${usd(isf.exposure)} exposure.`
-  else if (o && o.status === 'open' && o.slack < 0) head = `${cust} order is ${-o.slack} days short of the ${fmtDate(o.promise)} promise${cg ? `; ${LEG_LABEL[cg.leg].toLowerCase()} runs ${Math.round(cg.overrun)} days over standard` : ''}.`;
-  else if (past.length) head = `${past.length} container${past.length > 1 ? 's' : ''} still at the terminal after carrier LFD ${fmtDate(past[0].k.carrier!.lfd)}${burn ? `, burning ${burn}` : ''}.`;
-  else if (atPort.length && lfd) head = `At the terminal: carrier LFD ${fmtDate(lfd)}${burn ? `, then ${burn}` : ''}${o?.predicted ? `; delivers ${fmtDate(o.predicted)}` : ''}.`;
-  else if (det) head = `Empty due back by ${fmtDate(det.k.detention!.lfd)}, then ${usd(det.k.burnPerDay)} a day detention.`;
-  else if (gate && !gate.readyForClearance && !bill?.ata && gate.now.status !== 'green') head = `Document gate ${gate.now.status}, ${gate.now.passing} of 7 by ${fmtDate(gate.gateDate)}: ${gate.now.docs.find(d => !d.ok)?.why ?? 'a document is missing'}.`
-  else if (dis) head = `${o?.status === 'delivered' ? `Delivered ${fmtDate(o.delivered)}, but invoice` : 'Invoice'} ${dis.id} is ${pct(dis.variance)} over quote with ${dis.unapproved.length} line${dis.unapproved.length > 1 ? 's' : ''} off the rate card.`
-  else if (o && o.status === 'open') head = `On plan: delivers ${fmtDate(o.predicted)}, ${o.slack} days inside the ${fmtDate(o.promise)} promise.`;
-  else if (o) head = `Delivered ${fmtDate(o.delivered)}, ${o.onTime ? 'on time' : `${o.daysLate} day${o.daysLate === 1 ? '' : 's'} late`}${!o.onTime && cg ? `; ${LEG_LABEL[cg.leg].toLowerCase()} cost it` : ''}.`;
-  else if (ddc) head = `Stock BL, ${stockStep(ddc.b.step)}; ${ddc.c.id} ran up ${usd(ddc.k.total)} in D&D${ddc.k.detention?.charged ? `, ${ddc.k.detention.charged} days of detention` : ''}.`
-  else { const b = clocks[0]?.b; head = b?.step ? `Stock BL, ${stockStep(b.step)}${b.stuck ? `, ${b.daysInStep} days against a ${b.limit}-day limit` : ''}.` : 'Stock BL, booked.'; }
+  if (hold) head = lfd && lfd < hold.projectedRelease! ? `${HOLD_LABEL[hold.type]} hold ${Math.round(hold.ageHours ?? 0)}h: ${usd(hold.ddProjected)} D&D before release.` : `${HOLD_LABEL[hold.type]} hold ${Math.round(hold.ageHours ?? 0)}h, release due ${fmtDate(hold.projectedRelease)}.`;
+  else if (isf?.violation) head = `ISF filed ${isf.hoursBefore}h before load: ${usd(isf.exposure)} exposure.`;
+  else if (o && o.status === 'open' && o.slack < 0) head = `${-o.slack} days short of the ${fmtDate(o.promise)} promise.`;
+  else if (past.length) head = `${pl(past.length, 'box', 'boxes')} past carrier LFD, ${burn ?? 'charges running'}.`;
+  else if (atPort.length && lfd) head = `Carrier LFD ${fmtDate(lfd)}, then ${burn ?? 'daily charges'}.`;
+  else if (det) head = `Empty due back ${fmtDate(det.k.detention!.lfd)}, then ${usd(det.k.burnPerDay)} a day.`;
+  else if (gate && !gate.readyForClearance && !bill?.ata && gate.now.status !== 'green') head = `Document gate ${gate.now.status}: ${gate.now.passing} of 7 by ${fmtDate(gate.gateDate)}.`;
+  else if (dis) head = `Invoice ${dis.id} is ${pct(dis.variance)} over quote.`;
+  else if (o && o.status === 'open') head = `On plan: delivers ${fmtDate(o.predicted)}, ${pl(o.slack, 'day', 'days')} spare.`;
+  else if (o) head = o.onTime ? `Delivered ${fmtDate(o.delivered)}, on time.` : `Delivered ${fmtDate(o.delivered)}, ${pl(o.daysLate ?? 0, 'day', 'days')} late.`;
+  else if (ddc) head = `Stock BL: ${usd(ddc.k.total)} D&D on ${ddc.c.id}.`;
+  else { const b = clocks[0]?.b; head = b?.step ? `Stock BL, ${stockStep(b.step)}${b.stuck ? `, ${(b.daysInStep ?? 0) - (b.limit ?? 0)} days over` : ''}.` : 'Stock BL, booked.'; }
 
   // a red order with matching stock at its 3PL gets the "ship from stock" option
   const devan = v.db.lanes.find(l => l.id === laneId)?.devan_site, stock = devan ? v.db.sites.find(s => s.id === devan)?.stock.find(s => s.product === prodId && s.kg > 0) : null;
-  const eyebrow = [bill ? `BL ${bill.id}` : `Order ${o!.id}`, laneShort(v, laneId), cust].filter(Boolean).join(' · ');
   const step = (c: string) => v.containers[c].board;
   const ms = (c: string) => v.db.milestones.filter(m => m.container === c).sort((a, b) => a.seq - b.seq);
   const focus = cont?.id ?? conts[0]?.id ?? null;
+  const esc = o?.escalation ?? hold?.level ?? null;
+  const fb = focus ? step(focus) : null;
+  const ddTotal = clocks.reduce((a, x) => a + (x.k.total ?? 0), 0);
+  const sub = bill ? `${productName(v, prodId)}, ${conts.length} x ${conts[0]?.type ?? ''}. ${vendorName(v, bill.carrier)}, ${bill.ata ? `arrived ${fmtDate(bill.ata)}` : `ETA ${fmtDate(bill.eta_current)}`}.`
+    : `${productName(v, prodId)}, ships from 3PL stock.`;
+  const nums: Num[] = o ? [
+    { label: 'Order value', value: usdShort(o.value), sub: o.id },
+    { label: <Term k="Promise">Promise</Term>, value: fmtDate(o.promise), sub: cust ?? undefined },
+    { label: o.status === 'open' ? 'Predicted' : 'Delivered', value: fmtDate(o.predicted ?? o.delivered), sub: o.status === 'open' ? 'delivery' : undefined },
+    { label: <Term k="Slack">Slack</Term>, value: o.status === 'open' ? signed(o.slack) : o.onTime ? 'on time' : `${o.daysLate}d late`, tone: tone(o.band) === 'muted' ? undefined : tone(o.band), help: <I title="Order slack" info={o.info} />,
+      sub: o.causeLeg ? `cause: ${LEG_LABEL[o.causeLeg].toLowerCase()}` : undefined },
+  ] : [
+    { label: 'Boxes', value: conts.length, sub: conts[0]?.type },
+    { label: bill?.ata ? 'Arrived' : 'ETA', value: fmtDate(bill?.ata ?? bill?.eta_current) },
+    { label: <Term k="D&D">D&amp;D to date</Term>, value: usd(ddTotal), tone: ddTotal ? 'bad' : undefined },
+    { label: 'Step', value: fb?.seq ?? 0, sub: fb?.step ? STEP_LABEL[fb.step] : 'booked' },
+  ];
+  const gateHint = gate ? `${gate.now.passing} of 7 now, ${gate.now.status}${gate.atGate ? `; ${gate.atGate.passing} of 7 at the gate` : ''}` : '';
+  const ftHint = bc ? `carrier LFD ${fmtDate(bc.carrierLfd)}, ${usd(bc.burnPerDay)} a day after` : clocks.some(x => x.k.terminal) ? `${usd(ddTotal)} to date` : 'clocks start at discharge';
 
-  return <div className="sd">
-    <PageHeader eyebrow={eyebrow} title={head} sub={<>{productName(v, prodId)}{bill ? `, ${conts.length} x ${conts[0]?.type ?? ''} from ${bill.shipper ? vendorName(v, bill.shipper) : placeName(v, v.db.lanes.find(l => l.id === laneId)!.origin)}` : ', ships from 3PL stock'}.
-      {bill ? ` ${vendorName(v, bill.carrier)}, ${bill.vessel} ${bill.voyage}. ETA ${fmtDate(bill.eta_current)}${bill.ata ? `, arrived ${fmtDate(bill.ata)}` : ''}.` : ''}</>} />
+  return <Page className="sd" icon="shipments" eyebrow={bill ? `BL ${bill.id}` : `Order ${o!.id}`} meta={[laneShort(v, laneId), cust].filter(Boolean).join(' · ')}
+    title={head} sub={sub}
+    right={esc ? <span className="sd-esc" title={ESC_WHO[esc]}><Chip tone={ct(escTone(esc))}>{esc}</Chip><span className="muted">{ESC_WHO[esc]}</span></span> : undefined}
+    nums={nums}>
 
-    <dl className="sd-facts">
-      {o ? <>
-        <div><dt>Customer</dt><dd>{cust}</dd></div>
-        <div><dt>Order</dt><dd>{o.id}, {usd(o.value)}</dd></div>
-        <div><dt>Promise</dt><dd>{fmtDate(o.promise)}</dd></div>
-        <div><dt>{o.status === 'open' ? 'Predicted' : 'Delivered'}</dt><dd>{fmtDate(o.predicted ?? o.delivered)}</dd></div>
-        <div><dt>Slack <I title="Order slack" info={o.info} /></dt><dd className={`tx-${tone(o.band)}`}>{o.status === 'open' ? signed(o.slack) : o.onTime ? 'on time' : `${o.daysLate} d late`}</dd></div>
-        <div><dt>Escalation</dt><dd>{o.escalation ? <><Chip tone={ct(escTone(o.escalation))}>{o.escalation}</Chip> <small className="muted">{ESC_WHO[o.escalation]}</small></> : hold ? <><Chip tone={ct(escTone(hold.level))}>{hold.level} hold</Chip> <small className="muted">{ESC_WHO[hold.level!]}</small></> : 'none'}</dd></div>
-      </> : <div><dt>Kind</dt><dd>Stock BL, refills the 3PL</dd></div>}
-    </dl>
+    {rows.length ? <Section open title="Open on Today" count={rows.length} hint="the action and why sit inside each row">
+      {rows.map((r, i) => <QueueLine key={r.subject} v={v} r={r} open={i === 0} here />)}
+    </Section> : null}
 
-    {o && o.status === 'open' && o.slack < 0 && stock ? <p className="by pin">Option: split the order and cover the first part from {placeName(v, devan!)} 3PL stock: {stock.note}.</p> : null}
-
-    {orders.map(x => <Card key={x.id} title="Legs against standard" sub={`${x.id}${x.source === 'stock' ? ', from stock' : ''} · plan vs ${x.status === 'open' ? 'actual and predicted' : 'actual'}`}>
+    {orders.map((x, i) => <Section key={x.id} open={!rows.length && i === 0} title="Legs against standard" count={x.id}
+      hint={x.causeLeg ? `cause leg: ${LEG_LABEL[x.causeLeg].toLowerCase()}${x.causeCode ? `, ${(CAUSE_NAME[x.causeCode] ?? x.causeCode).toLowerCase().replace('tsca', 'TSCA').replace('cbp', 'CBP')}` : ''}` : 'no leg over standard'}>
+      {x.status === 'open' && x.slack < 0 && stock && x.id === o?.id ? <p className="by pin">Option: split the order and cover the first part from {placeName(v, devan!)} <Term k="3PL" /> stock: {stock.note}.</p> : null}
       <Timeline v={v} o={x} />
-      <div className="read">{x.causeLeg ? <>Cause leg: <b>{LEG_LABEL[x.causeLeg].toLowerCase()}</b>{x.causeCode ? `, ${(CAUSE_NAME[x.causeCode] ?? x.causeCode).toLowerCase().replace('tsca', 'TSCA').replace('cbp', 'CBP')}` : ''}{x.fault ? `, ${FAULT[x.fault] ?? x.fault} fault` : ''}{x.causeCode === 'tsca' ? " (TSCA certification is the importer of record's duty)" : ''}. </> : 'No leg over standard. '}
+      <div className="read">{x.causeLeg ? <>Cause leg: <b>{LEG_LABEL[x.causeLeg].toLowerCase()}</b>{x.fault ? `, ${FAULT[x.fault] ?? x.fault} fault` : ''}{x.causeCode === 'tsca' ? ". TSCA certification is the importer of record's duty" : ''}. </> : null}
         Buffer at booking {x.buffer} days. <I title="Predicted delivery and slack" info={x.info} /></div>
-    </Card>)}
+    </Section>)}
 
-    {focus ? <Card title="Container steps" sub={conts.length > 1 ? `${conts.length} containers move together; showing ${focus}` : focus}>
+    {focus ? <Section open={!rows.length && !orders.length} title="Container steps" count={`step ${fb?.seq ?? 0} of ${STEPS.length}`} hint={conts.length > 1 ? `${conts.length} boxes move together; showing ${focus}` : focus}>
       <ol className="sd-steps">{ms(focus).map(m => { const b = step(focus), cur = m.step === b.step;
         return <li key={m.step} className={m.actual ? (cur ? `cur ${b.stuck ? 'late' : ''}` : 'done') : ''}>
           <b>{STEP_LABEL[m.step]}</b><span className="num">{m.actual ? fmtDate(m.actual) : `plan ${fmtDate(m.planned)}`}</span></li>; })}</ol>
       {conts.length > 1 ? <p className="read sd-ids">{conts.map((c, i) => <span key={c.id}>{i ? ', ' : ''}{c.id === focus ? <b>{c.id}</b> : <Link href={`/shipments/${c.id}`} prefetch={false}>{c.id}</Link>}</span>)}
-        {' · '}on step {step(focus).seq ?? 0} of {STEPS.length}{step(focus).stuck ? `, ${step(focus).daysInStep} days in it against a ${step(focus).limit}-day limit` : ''}.</p> : null}
-    </Card> : null}
+        {fb?.stuck ? `. ${fb.daysInStep} days in this step against a ${fb.limit}-day limit.` : ''}</p> : null}
+    </Section> : null}
 
-    {gate ? <Card title="Document gate" sub={`ETA −5 = ${fmtDate(gate.gateDate)}`}>
-      <div className="why">{gate.atGate ? <>At the gate: <Chip tone={ct(tone(gate.atGate.status))}>{gate.atGate.passing} of 7, {gate.atGate.status}</Chip> </> : 'Gate date not reached. '}
-        Now: <Chip tone={ct(tone(gate.now.status))}>{gate.now.passing} of 7, {gate.now.status}</Chip> {gate.readyForClearance ? 'Ready for clearance.' : 'Not ready for clearance.'} <I title="Document readiness" info={gate.info} /></div>
+    {gate ? <Section title={<>Document gate</>} count={`ETA-5 = ${fmtDate(gate.gateDate)}`} hint={gateHint}>
+      <div className="why"><Term k="ETA-5">At the gate</Term>: {gate.atGate ? <Chip tone={ct(tone(gate.atGate.status))}>{gate.atGate.passing} of 7, {gate.atGate.status}</Chip> : 'not reached yet'}.
+        {' '}Now: <Chip tone={ct(tone(gate.now.status))}>{gate.now.passing} of 7, {gate.now.status}</Chip> {gate.readyForClearance ? 'Ready for clearance.' : 'Not ready for clearance.'} <I title="Document readiness" info={gate.info} /></div>
       <ul className="gate">{gate.now.docs.map(d => <li key={d.type} className={d.ok ? 'ok' : 'no'}>{DOC_LABEL[d.type] ?? d.type}{d.why ? <span className="tx-bad">: {d.why}</span> : null}</li>)}</ul>
-      {isf ? <div className="read">ISF {isf.filed ? `filed ${fmtDateTime(isf.filed)}, ${isf.hoursBefore} h before load` : 'not filed'}{isf.violation ? <span className="tx-bad">: under 24 h, {usd(isf.exposure)} exposure</span> : isf.bufferMiss ? <span className="tx-warn">: inside the 48 h buffer</span> : ''}. <I title="ISF timing" info={isf.info} /></div> : null}
-    </Card> : null}
+      {isf ? <div className="read"><Term k="ISF" /> {isf.filed ? `filed ${fmtDateTime(isf.filed)}, ${isf.hoursBefore}h before load` : 'not filed'}{isf.violation ? <span className="tx-bad">: under 24h, {usd(isf.exposure)} exposure</span> : isf.bufferMiss ? <span className="tx-warn">: inside the 48h buffer</span> : ''}. <I title="ISF timing" info={isf.info} /></div> : null}
+    </Section> : null}
 
-    {bill ? <Card title="Free time and D&D" sub="terminal, carrier and detention clocks">
-      {bc ? <p className="why">{bc.carrierFreeDay > bc.carrierFreeDays ? <><b>{bc.carrierFreeDays} free days ended {fmtDate(bc.carrierLfd)}, {bc.carrierFreeDay - bc.carrierFreeDays} {bc.carrierFreeDay - bc.carrierFreeDays === 1 ? 'day' : 'days'} charged</b>,</> : <>Carrier free day <b>{bc.carrierFreeDay} of {bc.carrierFreeDays}</b>, carrier LFD <b>{fmtDate(bc.carrierLfd)}</b>,</>} terminal LFD {fmtDate(bc.terminalLfd)}. {usd(bc.burnPerDay)} a day once LFD passes; {usd(bc.ddToDate)} accrued so far.</p> : null}
-      {holdRow?.heldNote ? <p className="why"><b>{holdRow.heldNote}.</b></p> : null}
-      {hold ? <div className="sd-hold"><b>{HOLD_LABEL[hold.type]} hold</b>, opened {fmtDateTime(hold.openedAt)}, {holdSla ?? `open ${Math.round(hold.ageHours ?? 0)}h`}, <Chip tone={ct(escTone(hold.level))}>{hold.level}</Chip> <small className="muted">{ESC_WHO[hold.level!]}</small>
-        <div className="why">{v.db.holds.find(h => h.id === hold.id)?.reason}. Projected release {fmtDate(hold.projectedRelease)}, gate-out {fmtDate(hold.projectedGateOut)}, D&D by then {usd(hold.ddProjected)}. <I title="Hold projection" info={hold.info} /></div>
-        {hold.type === 'tsca' ? <div className="muted" style={{ fontSize: 12.5 }}>CBP holds TSCA cargo up to 48h, then turns it over to EPA (19 CFR 12.122). Release under bond is possible while the certification is fixed (19 CFR 12.123(b)).</div> : null}</div> : null}
+    {bill ? <Section title="Free time and D&amp;D" hint={ftHint}>
+      {bc ? <p className="why">{bc.carrierFreeDay > bc.carrierFreeDays ? <><b>{bc.carrierFreeDays} free days ended {fmtDate(bc.carrierLfd)}, {bc.carrierFreeDay - bc.carrierFreeDays} {bc.carrierFreeDay - bc.carrierFreeDays === 1 ? 'day' : 'days'} charged</b>.</> : <>Carrier free day <b>{bc.carrierFreeDay} of {bc.carrierFreeDays}</b>, carrier <Term k="LFD" /> <b>{fmtDate(bc.carrierLfd)}</b>.</>} Terminal LFD {fmtDate(bc.terminalLfd)}. {usd(bc.ddToDate)} accrued so far.</p> : null}
+      {hold ? <div className="sd-hold"><b>{HOLD_LABEL[hold.type]} hold</b>, opened {fmtDateTime(hold.openedAt)}, {holdSla ?? `open ${Math.round(hold.ageHours ?? 0)}h`}
+        <div className="why">{v.db.holds.find(h => h.id === hold.id)?.reason}. Projected release {fmtDate(hold.projectedRelease)}, gate-out {fmtDate(hold.projectedGateOut)}, D&amp;D by then {usd(hold.ddProjected)}. <I title="Hold projection" info={hold.info} /></div>
+        {holdShort(v, hold) ? <div className="why">{holdShort(v, hold)} <Link href={`/customs#${hold.bl}`} prefetch={false}>What to do, on Customs</Link></div> : null}</div> : null}
       {clocks.some(x => x.k.terminal) ? <div className="tw"><table>
-        <thead><tr><th>Container</th><th>Terminal LFD</th><th>Carrier LFD</th><th className="hide-m">Detention LFD</th><th className="n">D&D to date</th><th className="n">Next day</th></tr></thead>
+        <thead><tr><th>Container</th><th>Terminal LFD</th><th>Carrier LFD</th><th className="hide-m">Detention LFD</th><th className="n">D&amp;D to date</th><th className="n">Next day</th></tr></thead>
         <tbody>{clocks.map(({ c, k }) => <tr key={c.id} className={c.id === cont?.id ? 'sd-sel' : ''}>
           <td><Link href={`/shipments/${c.id}`} prefetch={false}>{c.id}</Link> <span className="muted">{c.type}</span></td>
           <td className="num">{k.terminal ? <>{fmtDate(k.terminal.lfd)} <span className="muted">{k.terminal.free} free</span><I title="Terminal clock" info={k.terminal.info} /></> : <span className="muted">at sea</span>}</td>
@@ -157,11 +171,10 @@ export default async function Shipment({ params }: { params: Promise<{ id: strin
           <td className="n">{usd(k.total)}<I title="D&D total" info={k.info} /></td>
           <td className="n">{k.burnPerDay != null && (k.atPort || k.detention?.open) ? <>{usd(k.burnPerDay)}{k.burnInfo ? <I title="Next charged day" info={{ f: 'The $ for the next charged day; inside free time, the $ a day once LFD passes', inputs: {}, calc: k.burnInfo }} /> : null}</> : <span className="muted">none</span>}</td>
         </tr>)}</tbody></table></div> : <p className="read">Clocks start at discharge. {bill.ata ? '' : `Due ${fmtDate(bill.eta_current)}.`}</p>}
-      <p className="read muted" style={{ fontSize: 12.5 }}>Terminal: 7 free days, then $35.79 a day for a 20ft (Port Houston tariff). Carrier: free days per Settings, then $300, $345, $395 a day for dry boxes, or the tank rate in the table (Maersk 2026 tariff). Tank rates assume carrier equipment; a shipper-owned tank (SOC) pays the lessor&rsquo;s per diem instead.</p>
-    </Card> : null}
+    </Section> : null}
 
-    {legs.length ? <Card title="Truck legs" sub={`${legs.length} from the 3PL to the customer`}>
-      <div className="tw"><table><thead><tr><th>Leg</th><th>Carrier</th><th className="hide-m">Pickup</th><th>Appointment</th><th className="hide-m">POD</th></tr></thead>
+    {legs.length ? <Section title="Truck legs" count={legs.length} hint="3PL to the customer">
+      <div className="tw"><table><thead><tr><th>Leg</th><th>Carrier</th><th className="hide-m">Pickup</th><th>Appointment</th><th className="hide-m"><Term k="POD" /></th></tr></thead>
         <tbody>{legs.map(l => { const al = v.legAlerts[l.id] || [], ov = v.orders[l.order];
           const pk = ov && ov.status === 'open' ? ov.legs.find(g => g.leg === 'pickup') : undefined;   // the order's predicted pickup, so the table and the timeline agree
           return <tr key={l.id}><td><Link href={`/trucks#${l.id}`} prefetch={false}>{l.id}</Link> <span className="muted">{l.mode}</span>{al.length ? <div className="tx-bad" style={{ fontSize: 12.5 }}>{al.map(a => ALERT[a.kind] ?? a.kind).join(', ')}</div> : null}</td>
@@ -169,24 +182,22 @@ export default async function Shipment({ params }: { params: Promise<{ id: strin
             <td className="num hide-m">{l.pickup_at ? fmtDateTime(l.pickup_at) : pk?.predicted ? `predicted ${fmtDate(pk.start)}` : l.pickup_planned_at ? `plan ${fmtDate(l.pickup_planned_at)}` : l.need_pickup ? `need ${fmtDate(l.need_pickup)}` : 'not set'}</td>
             <td className="num">{l.appt_at ? fmtDateTime(l.appt_at) : <span className="muted">not set</span>}{l.appt_at ? <span className="muted">{l.appt_confirmed_at ? ' confirmed' : ' unconfirmed'}</span> : null}</td>
             <td className="num hide-m">{l.pod_at ? fmtDate(l.pod_at) : l.delivered_at ? <span className="tx-warn">missing</span> : <span className="muted">not yet</span>}</td></tr>; })}</tbody></table></div>
-    </Card> : null}
+    </Section> : null}
 
-    <Card title="Invoices" sub={invoices.length ? `${invoices.length} on this shipment` : 'none yet'}>
+    <Section title="Invoices" count={invoices.length || 'none yet'} hint={dis ? `${dis.id} ${pct(dis.variance)} over quote` : invoices.length ? 'inside quote' : 'no dray or linehaul invoice yet'}>
       {invoices.length ? <div className="tw"><table><thead><tr><th>Invoice</th><th className="hide-m">Vendor</th><th className="n">Quote</th><th className="n">Invoiced</th><th className="n">Variance</th><th>Status</th></tr></thead>
         <tbody>{invoices.map(a => <tr key={a.id}><td><Link href={`/freight-audit#${a.id}`} prefetch={false}>{a.id}</Link> <span className="muted">{a.kind}</span></td>
           <td className="hide-m">{vendorName(v, a.vendor)}</td><td className="n">{usd(a.quote)}</td><td className="n">{usd(a.invoiced)}</td>
           <td className={`n ${a.flagged ? 'tx-bad' : ''}`}>{pct(a.variance)}<I title="Invoice variance" info={a.info} /></td>
           <td>{a.dispute ? <Chip tone="bad">dispute</Chip> : a.review ? <Chip tone="warn">review</Chip> : <span className="muted">{a.status}</span>}</td></tr>)}</tbody></table></div>
         : <p className="read">No dray or linehaul invoice has come in for this shipment.</p>}
-    </Card>
+    </Section>
 
-    <Card title="On Today" sub={rows.length ? `${rows.length} open row${rows.length > 1 ? 's' : ''}` : 'nothing open'}>
-      {rows.length ? <ol className="q">{rows.map(r => <li key={r.subject}>
-        <span className="rk">{r.rank}</span>
-        <div className="tt"><Link href={rowHref(r)} prefetch={false}>{r.title}</Link>
-          <div className="meta"><Chip tone={ct(tierTone(r.tier))} plain>Tier {r.tier}</Chip> {TIER[r.tier]}{r.escalation ? ` · ${escText(r.escalation)}` : ''}{slaText(r) ? ` · ${slaText(r)}` : ''}</div></div>
-        <div className="stake">{stakeText(r) ?? ''}</div></li>)}</ol> : <p className="read">No open exception on this shipment.</p>}
-    </Card>
-    <p className="read muted">Demo data. Every company, vessel and number here is made up.</p>
-  </div>;
+    <HowItWorks>
+      <p><b>Legs.</b> Each leg against its lane standard. The dashed line is today, the solid line the promise. The cause leg is the leg that ate the most buffer.</p>
+      <p><b>Free time.</b> Terminal: 7 free days, then $35.79 a day for a 20 ft box (Port Houston tariff). Carrier: free days per Settings, then $300, $345, $395 a day for dry boxes, or the tank rate (Maersk 2026 tariff). Tank rates assume carrier equipment; a <Term k="SOC" /> tank pays the lessor&rsquo;s daily rate instead.</p>
+      {hold?.type === 'tsca' ? <p><b>TSCA holds.</b> <Term k="CBP" /> holds TSCA cargo up to 48h, then turns it over to <Term k="EPA" /> (19 CFR 12.122). Release under bond is possible while the certification is fixed (19 CFR 12.123(b)).</p> : null}
+      <p>Demo data. Every company, vessel and number here is made up.</p>
+    </HowItWorks>
+  </Page>;
 }
